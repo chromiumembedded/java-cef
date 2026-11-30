@@ -5,10 +5,21 @@
 #include "keyboard_handler.h"
 
 #include "client_handler.h"
+#include "include/cef_command_line.h"
 #include "jni_util.h"
 #include "util.h"
 
 namespace {
+
+bool IsPreKeyEventCallbackEnabled() {
+  // The browser-process command line is finalized before keyboard events.
+  static const bool enabled = [] {
+    auto command_line = CefCommandLine::GetGlobalCommandLine();
+    return command_line &&
+           command_line->HasSwitch("jcef-enable-pre-key-event-callback");
+  }();
+  return enabled;
+}
 
 jobject NewJNIKeyEvent(JNIEnv* env, const CefKeyEvent& event) {
   ScopedJNIObjectResult jkeyEventType(env);
@@ -51,7 +62,12 @@ bool KeyboardHandler::OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
     return false;
 
   ScopedJNIBoolRef jboolRef(env, *is_keyboard_shortcut);
-  if (!jboolRef)
+  if (!jboolRef.get())
+    return false;
+
+  // Preserve the legacy check unless the application opts in. The BoolRef
+  // stores an in/out value, and false does not mean the JNI object is missing.
+  if (!jboolRef && !IsPreKeyEventCallbackEnabled())
     return false;
 
   jboolean jresult = JNI_FALSE;
