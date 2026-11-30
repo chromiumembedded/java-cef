@@ -119,6 +119,11 @@ public interface CefKeyboardHandler {
     /**
      * Called before a keyboard event is sent to the renderer.
      *
+     * To receive this callback when CEF initializes {@code is_keyboard_shortcut}
+     * to false, append the browser-process command-line switch
+     * {@code jcef-enable-pre-key-event-callback} in
+     * {@link CefAppHandler#onBeforeCommandLineProcessing}.
+     *
      * @param browser the corresponding browser.
      * @param event contains information about the keyboard event.
      * @param is_keyboard_shortcut set to true and return false, if
