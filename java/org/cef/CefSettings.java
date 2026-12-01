@@ -60,7 +60,9 @@ public class CefSettings {
         private ColorType() {}
 
         public ColorType(int alpha, int red, int green, int blue) {
-            color_value = (alpha << 24) | (red << 16) | (green << 8) | (blue << 0);
+            // Keep the unsigned ARGB value when the high alpha bit is set.
+            color_value = ((long) alpha << 24 | (long) red << 16 | (long) green << 8 | blue)
+                    & 0xFFFFFFFFL;
         }
 
         public long getColor() {
