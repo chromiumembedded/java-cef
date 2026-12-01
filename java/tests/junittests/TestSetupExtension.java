@@ -69,7 +69,15 @@ public class TestSetupExtension
 
         // Initialize the singleton CefApp instance.
         CefSettings settings = new CefSettings();
-        CefApp.getInstance(settings);
+        CefApp app = CefApp.getInstance(settings);
+
+        // CefApp defers CefInitialize() until the first createClient() call.
+        // Tests that use CEF objects without ever creating a browser (for
+        // example CefDragData.create() or CefMessageRouter.create()) would
+        // otherwise call into CEF before it is initialized, which fails CEF's
+        // API version checks with a FATAL error. Create and dispose one
+        // client so that CEF is always initialized before any test runs.
+        app.createClient().dispose();
     }
 
     // Executed after all tests have completed.
