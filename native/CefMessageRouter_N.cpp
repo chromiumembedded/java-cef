@@ -23,6 +23,10 @@ CefRefPtr<CefMessageRouter> GetSelf(jlong self) {
 CefRefPtr<MessageRouterHandler> GetHandler(JNIEnv* env,
                                            jobject jrouterHandler,
                                            bool allow_create) {
+  // CancelPending accepts a null handler to select all handlers on this router.
+  if (!jrouterHandler)
+    return nullptr;
+
   ScopedJNIObject<MessageRouterHandler> jrouterHandlerObj(
       env, jrouterHandler, false /* should_delete */,
       "CefMessageRouterHandler");
