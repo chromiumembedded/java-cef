@@ -13,9 +13,62 @@
 #include "util_mac.h"
 #endif
 
+#if defined(OS_LINUX)
+#include <dlfcn.h>
+#endif
+
 namespace {
 
 Context* g_context = nullptr;
+
+#if defined(OS_LINUX)
+// Dispatch pending sources on the calling thread's thread-default GLib context.
+// Used only with the external message pump (windowless rendering enabled).
+//
+// This workaround exists because JCEF uses CEF in an unsupported way. CEF
+// requires CefDoMessageLoopWork() to be called on the main application thread,
+// but JCEF calls it on the Java UI thread (the AWT event dispatch thread),
+// which Java owns and which is never the process main thread. On the main
+// thread, Chromium uses the global default GLib context, which the
+// application's own loop iterates, and none of this is needed.
+//
+// Because the Java UI thread is not the main thread, Chromium's
+// MessagePumpGlib creates its own GLib context and pushes it as this thread's
+// thread-default. Chromium's X11 event watcher and file descriptor watches
+// attach to that context. CEF's external pump overrides MessagePumpGlib::Run()
+// and never iterates it, so X events such as ConfigureNotify and
+// WM_DELETE_WINDOW never reach CEF: windowed browsers don't resize and never
+// finish closing.
+//
+// Iterating the context outside Run() is safe because MessagePumpGlib's own
+// work source is inert while its run state is null: HandleCheck() returns
+// false, so HandleDispatch() never runs. Only the other attached sources are
+// dispatched. Chromium doesn't guarantee this behavior, so re-check it when
+// updating CEF.
+//
+// GLib is resolved at runtime because libcef already loads it and libjcef does
+// not link against it.
+void DispatchThreadDefaultGlibContext() {
+  using GetContextFunc = void* (*)();
+  using IterationFunc = int (*)(void*, int);
+  static const auto get_thread_default = reinterpret_cast<GetContextFunc>(
+      dlsym(RTLD_DEFAULT, "g_main_context_get_thread_default"));
+  static const auto iteration = reinterpret_cast<IterationFunc>(
+      dlsym(RTLD_DEFAULT, "g_main_context_iteration"));
+  if (!get_thread_default || !iteration)
+    return;
+
+  // No thread-default context means the pump uses the global default context
+  // (main-thread case). Don't iterate that here; it may be owned by GTK.
+  void* context = get_thread_default();
+  if (!context)
+    return;
+
+  // Bound the work so a continuously ready source can't starve Java.
+  for (int i = 0; i < 100 && iteration(context, /*may_block=*/0); ++i) {
+  }
+}
+#endif  // defined(OS_LINUX)
 
 CefSettings GetJNISettings(JNIEnv* env, jobject obj) {
   CefString tmp;
@@ -259,6 +312,9 @@ void Context::DoMessageLoopWork() {
   util_mac::CefDoMessageLoopWorkOnMainThread();
 #else
   CefDoMessageLoopWork();
+#if defined(OS_LINUX)
+  DispatchThreadDefaultGlibContext();
+#endif
 #endif
 }
 

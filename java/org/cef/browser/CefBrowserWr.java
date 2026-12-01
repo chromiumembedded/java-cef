@@ -289,6 +289,10 @@ class CefBrowserWr extends CefBrowser_N {
             public void hierarchyChanged(HierarchyEvent e) {
                 if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
                     setWindowVisibility(e.getChanged().isVisible());
+                    // On Linux the initial expose may reach only the heavyweight
+                    // canvas, so the enclosing panel is never painted and paint()
+                    // never schedules browser creation. Schedule it on show too.
+                    if (OS.isLinux() && component_.isShowing()) delayedUpdate_.restart();
                 }
             }
         });

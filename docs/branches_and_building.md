@@ -21,6 +21,10 @@ The JCEF project is an extension of the Chromium Embedded Framework project host
 
 Ongoing development of JCEF occurs on the [master branch](https://github.com/chromiumembedded/java-cef/tree/master). This location tracks the current CEF3 release branch.
 
+For runtime behavior when embedding JCEF in an application, including the
+Chromium switches JCEF sets by default, see
+[Application Development](development.md).
+
 # Building from Source Code
 
 JCEF supports the following target architectures, using a matching Java runtime:
@@ -46,6 +50,8 @@ To build JCEF from source code you should begin by installing the build prerequi
 For Linux platforms:
 
 * Currently supported distributions include Debian 10 (Buster), Ubuntu 18 (Bionic Beaver), and related. Ubuntu 18.04 64-bit with GCC 7.5.0+ is recommended. Newer versions will likely also work but may not have been tested. Required packages include: build-essential, libgtk-3-dev.
+Wayland sessions require XWayland at runtime; see
+[Linux: X11 backend](development.md#linux-x11-backend).
 
 For MacOS platforms:
 
@@ -56,13 +62,6 @@ For MacOS platforms:
   [Xcode system requirements](https://developer.apple.com/xcode/system-requirements/).
   The Xcode command-line tools must also be installed. The deployment target
   for built applications is MacOS 13.0 (Ventura).
-
-JCEF enables Chromium's `MacOcclusionForceShutoff` feature by default on macOS,
-merging it with the application's existing `enable-features` list. This disables
-manual window occlusion detection on macOS 26 and newer to prevent deferred
-occlusion updates from accessing destroyed Chromium state during shutdown.
-Applications can opt out with `--disable-features=MacOcclusionForceShutoff` in
-`CefAppHandler.onBeforeCommandLineProcessing`.
 
 For Windows platforms:
 

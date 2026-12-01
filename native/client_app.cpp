@@ -47,6 +47,7 @@ void ClientApp::OnBeforeCommandLineProcessing(
   }
 
   if (process_type.empty()) {
+    // Keep docs/development.md in sync with the defaults added below.
 #if defined(OS_MACOSX)
     // If windowed rendering is used, we need the browser window as CALayer
     // due Java7 is CALayer based instead of NSLayer based.
@@ -66,6 +67,16 @@ void ClientApp::OnBeforeCommandLineProcessing(
     command_line->RemoveSwitch("enable-features");
     command_line->AppendSwitchWithValue("enable-features", enable_features);
 #endif  // defined(OS_MACOSX)
+
+#if defined(OS_LINUX)
+    // Windowed browsers are parented to AWT X11 windows, so Chromium must use
+    // the X11 Ozone backend even in Wayland sessions (via XWayland). Respect
+    // an explicit backend selection from the application.
+    if (!command_line->HasSwitch("ozone-platform") &&
+        !command_line->HasSwitch("ozone-platform-hint")) {
+      command_line->AppendSwitchWithValue("ozone-platform", "x11");
+    }
+#endif  // defined(OS_LINUX)
 
     if (cache_path_.empty() &&
         !command_line->HasSwitch("disable-gpu-shader-disk-cache")) {
