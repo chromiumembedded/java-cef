@@ -3,6 +3,8 @@
 # reserved. Use of this source code is governed by a BSD-style license
 # that can be found in the LICENSE file.
 
+set -e
+
 if [ -z "$1" ]; then
   echo "ERROR: Please specify a build target: linux32, linux64 or macosx64"
 else
@@ -29,7 +31,7 @@ else
   cp -rf "$OUT_DOCS_PATH" "$DISTRIB_DOCS_PATH"
 
   # Create README.txt
-  python "${DIR}"/tools/make_readme.py --output-dir "$DISTRIB_PATH/" --platform $DISTRIB_PLATFORM
+  python3 "${DIR}"/tools/make_readme.py --output-dir "$DISTRIB_PATH/" --platform "$DISTRIB_PLATFORM"
 
   # Copy miscellaneous files to the root directory.
   cp -f "${DIR}"/LICENSE.txt "$DISTRIB_PATH"
@@ -47,7 +49,7 @@ else
     cp -rf "$SOURCE_PATH"/tests "$DISTRIB_PATH"
 
     # Everything else is contained in the app bundle.
-    cp -rf "$OUT_BINARY_PATH"/jcef_app.app ""$DISTRIB_BIN_PATH
+    cp -rf "$OUT_BINARY_PATH"/jcef_app.app "$DISTRIB_BIN_PATH"
   else
     DISTRIB_LIB_PATH="$DISTRIB_PATH/bin/lib/$1"
     JOGAMP_JAR_PATH="$JOGAMP_PATH/jar"
