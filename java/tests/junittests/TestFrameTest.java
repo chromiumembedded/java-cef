@@ -21,7 +21,7 @@ class TestFrameTest {
 
     @Test
     void minimal() {
-        final String testUrl = "http://test.com/test.html";
+        final String testUrl = "https://jcef.test/test.html";
         TestFrame frame = new TestFrame() {
             @Override
             protected void setupTest() {

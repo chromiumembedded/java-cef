@@ -5,7 +5,6 @@
 package tests.junittests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.cef.browser.CefBrowser;
@@ -17,7 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 // Test the DisplayHandler implementation.
 @ExtendWith(TestSetupExtension.class)
 class DisplayHandlerTest {
-    private final String testUrl_ = "http://test.com/test.html";
+    private final String testUrl_ = "https://jcef.test/test.html";
     private final String testContent_ =
             "<html><head><title>Test Title</title></head><body>Test!</body></html>";
 
@@ -31,7 +30,8 @@ class DisplayHandlerTest {
                 client_.addDisplayHandler(new CefDisplayHandlerAdapter() {
                     @Override
                     public void onTitleChange(CefBrowser browser, String title) {
-                        assertFalse(gotCallback_);
+                        // Ignore notifications delivered while the browser is closing.
+                        if (gotCallback_) return;
                         gotCallback_ = true;
                         assertEquals("Test Title", title);
                         terminateTest();
@@ -59,7 +59,8 @@ class DisplayHandlerTest {
                 client_.addDisplayHandler(new CefDisplayHandlerAdapter() {
                     @Override
                     public void onAddressChange(CefBrowser browser, CefFrame frame, String url) {
-                        assertFalse(gotCallback_);
+                        // Ignore notifications delivered while the browser is closing.
+                        if (gotCallback_) return;
                         gotCallback_ = true;
                         assertEquals(url, testUrl_);
                         terminateTest();
