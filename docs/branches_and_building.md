@@ -116,6 +116,11 @@ cmake --build . --config Release
 
 JCEF supports a number of different project formats via CMake including [Ninja](http://martine.github.io/ninja/). See comments in the top-level [CMakeLists.txt](https://github.com/chromiumembedded/java-cef/blob/master/CMakeLists.txt) file for additional CMake usage instructions.
 
+On macOS, targets and bundled components use ad-hoc signing by default. To use
+an installed signing identity, pass
+`-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY="Your signing identity"` when
+configuring. The build signs nested components before signing the app bundle.
+
 2\. On Windows and Linux build the JCEF Java classes using the _compile.[bat\|sh]_ tool.
 
 ```sh

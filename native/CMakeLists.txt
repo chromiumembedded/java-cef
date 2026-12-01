@@ -311,9 +311,9 @@ if(OS_MAC)
   target_link_libraries(${JCEF_TARGET} libcef_dll_wrapper ${CEF_STANDARD_LIBS}  ${JNI_LIBRARIES})
   target_include_directories(${JCEF_TARGET} PUBLIC ${JNI_INCLUDE_DIRS})
 
-  # Use ad-hoc code signing for the dynamic library (required by Xcode 14+).
+  # Use the same signing identity for Xcode targets and bundled copies.
   set_target_properties(${JCEF_TARGET} PROPERTIES
-    XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "-"
+    XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "${JCEF_SIGNING_IDENTITY}"
     )
 
   # Compile flags specific to the JCEF library target.
@@ -340,9 +340,12 @@ if(OS_MAC)
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CEF_BINARY_DIR}/Chromium Embedded Framework.framework"
             "${JCEF_APP}/Contents/Frameworks/Chromium Embedded Framework.framework"
-    # Copy the JCEF library into the main app bindle.
+    # Copy the JCEF library into the main app bundle.
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CEF_TARGET_OUT_DIR}/${JCEF_TARGET_LIBRARY}"
+            "${JCEF_TARGET_LIBRARY_APP_PATH}"
+    # Xcode signs the target after POST_BUILD, so sign the bundled copy here.
+    COMMAND /usr/bin/codesign --force --sign "${JCEF_SIGNING_IDENTITY}"
             "${JCEF_TARGET_LIBRARY_APP_PATH}"
     VERBATIM
     )
@@ -378,7 +381,7 @@ if(OS_MAC)
     set_target_properties(${_helper_target} PROPERTIES
       MACOSX_BUNDLE_INFO_PLIST ${_helper_info_plist}
       OUTPUT_NAME ${_helper_output_name}
-      XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "-"
+      XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "${JCEF_SIGNING_IDENTITY}"
       )
 
     # Add the Helper as a dependency of the main executable target.
@@ -391,9 +394,21 @@ if(OS_MAC)
       COMMAND ${CMAKE_COMMAND} -E copy_directory
               "${CEF_TARGET_OUT_DIR}/${_helper_output_name}.app"
               "${JCEF_APP}/Contents/Frameworks/${_helper_output_name}.app"
+      COMMAND /usr/bin/codesign --force --sign "${JCEF_SIGNING_IDENTITY}"
+              "${JCEF_APP}/Contents/Frameworks/${_helper_output_name}.app"
       VERBATIM
       )
   endforeach()
+
+  # Seal the CEF framework and then the app after signing all nested code.
+  add_custom_command(
+    TARGET ${JCEF_TARGET}
+    POST_BUILD
+    COMMAND /usr/bin/codesign --force --sign "${JCEF_SIGNING_IDENTITY}"
+            "${JCEF_APP}/Contents/Frameworks/Chromium Embedded Framework.framework"
+    COMMAND /usr/bin/codesign --force --sign "${JCEF_SIGNING_IDENTITY}" "${JCEF_APP}"
+    VERBATIM
+    )
 endif()
 
 

@@ -170,7 +170,24 @@ DownloadCEF("${CEF_PLATFORM}" "${CEF_VERSION}" "${CMAKE_SOURCE_DIR}/third_party/
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CEF_ROOT}/cmake")
 
 # Load the CEF configuration (executes FindCEF.cmake).
+if(APPLE)
+  # Preserve the configured identity; CEF clears it when loading its settings.
+  set(JCEF_SIGNING_IDENTITY "${CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY}")
+endif()
 find_package(CEF REQUIRED)
+if(APPLE)
+  if(NOT "${JCEF_SIGNING_IDENTITY}" STREQUAL "")
+    set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "${JCEF_SIGNING_IDENTITY}")
+  elseif(CMAKE_GENERATOR STREQUAL "Xcode" AND
+         XCODE_VERSION VERSION_GREATER_EQUAL 27 AND
+         "${CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY}" STREQUAL "")
+    # Xcode 27 requires a nonempty identity for automatic signing.
+    set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "-")
+  endif()
+  if("${JCEF_SIGNING_IDENTITY}" STREQUAL "")
+    set(JCEF_SIGNING_IDENTITY "-")
+  endif()
+endif()
 
 
 #
