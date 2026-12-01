@@ -29,8 +29,9 @@ For CEF version changes, also follow the
 - **Run platform-appropriate tests.** After compiling Java, run
   `tools/run_tests.sh linux64 Release` from the root on Linux, or
   `run_tests.bat win64 Release` from `tools/` on Windows. Match platform and
-  configuration to the build. The runners select `tests.junittests` and accept
-  extra JUnit console arguments. See below for macOS.
+  configuration to the build, using the
+  [target platform names](branches_and_building.md#building). The runners select
+  `tests.junittests` and accept extra JUnit console arguments. See below for macOS.
 
 ### macOS JUnit runner
 
@@ -55,6 +56,18 @@ restoration for the test process. Additional arguments go to the JUnit console;
 test failures and launch errors return a nonzero exit status. Check the reported
 test counts to verify discovery. JUnit tests do not necessarily create a visible
 browser window; use the samples to exercise rendering and interaction.
+
+### Tooling regression checks
+
+Run architecture selection and distribution staging checks from the root:
+
+```sh
+python3 -m unittest discover -s tools -p platform_test.py
+```
+
+These tests exercise CMake in script mode and stage launchers and README files.
+They do not download CEF or establish native build/runtime support for the
+simulated targets.
 
 ## Report results
 

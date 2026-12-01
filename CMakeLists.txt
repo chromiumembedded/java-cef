@@ -56,8 +56,8 @@
 # > cd path/to/java-cef/src
 # > mkdir jcef_build && cd jcef_build
 #
-# To perform a Linux build using a 32-bit CEF binary distribution on a 32-bit
-# Linux platform or a 64-bit CEF binary distribution on a 64-bit Linux platform:
+# To perform a Linux build using a matching CEF binary distribution and native
+# toolchain (x86-64, ARM64 or ARM; 32-bit Intel Linux is unsupported):
 #   Using Unix Makefiles:
 #     > cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Debug ..
 #     > make -j4
@@ -106,6 +106,12 @@
 #     > cmake -G "Ninja" -DCMAKE_BUILD_TYPE=Debug ..
 #     > ninja
 
+# To perform a Windows ARM64 build, use the ARM64 Visual Studio toolchain:
+#     > cmake -G "Visual Studio 17 2022" -A ARM64 ..
+#     > cmake --build . --config Debug
+# With Ninja, use vcvarsamd64_arm64.bat before configuring.
+# Native Linux ARM64/ARM toolchains select linuxarm64/linuxarm automatically.
+
 #
 # Shared configuration.
 #
@@ -132,32 +138,9 @@ if(NOT DEFINED CEF_VERSION)
   set(CEF_VERSION "158.0.6+g23f1736+chromium-158.0.8127.89")
 endif()
 
-# Determine the platform.
-if("${CMAKE_SYSTEM_NAME}" STREQUAL "Darwin")
-  if("${PROJECT_ARCH}" STREQUAL "arm64")
-    set(CEF_PLATFORM "macosarm64")
-  elseif("${PROJECT_ARCH}" STREQUAL "x86_64")
-    set(CEF_PLATFORM "macosx64")
-  elseif("${CMAKE_HOST_SYSTEM_PROCESSOR}" STREQUAL "arm64")
-    set(PROJECT_ARCH "arm64")
-    set(CEF_PLATFORM "macosarm64")
-  else()
-    set(PROJECT_ARCH "x86_64")
-    set(CEF_PLATFORM "macosx64")
-  endif()
-elseif("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux")
-  if(CMAKE_SIZEOF_VOID_P MATCHES 8)
-    set(CEF_PLATFORM "linux64")
-  else()
-    set(CEF_PLATFORM "linux32")
-  endif()
-elseif("${CMAKE_SYSTEM_NAME}" STREQUAL "Windows")
-  if(CMAKE_SIZEOF_VOID_P MATCHES 8)
-    set(CEF_PLATFORM "windows64")
-  else()
-    set(CEF_PLATFORM "windows32")
-  endif()
-endif()
+# Determine the target architecture and matching CEF binary distribution.
+include(cmake/JcefPlatform.cmake)
+jcef_configure_platform()
 
 # Add this project's cmake/ directory to the module path.
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
@@ -219,7 +202,8 @@ message(STATUS "Using Python: ${PYTHON_EXECUTABLE}")
 # Java configuration.
 #
 
-# Minimum required Java version.
+# Supported JDK versions: 7 through 25, subject to platform requirements in
+# docs/branches_and_building.md. Specify the minimum for dependency discovery.
 set(JDK_MIN_VERSION 1.7)
 
 set(JAVA_FATAL_ERROR "A Java installation is required. Set the JAVA_HOME "

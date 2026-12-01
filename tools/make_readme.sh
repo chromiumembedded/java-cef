@@ -4,7 +4,10 @@
 # that can be found in the LICENSE file.
 
 if [ -z "$1" ]; then
-  echo "ERROR: Please specify a target platform: linux32, linux64 or macosx64"
+  echo "ERROR: Please specify a target platform: linux64, linuxarm64, linuxarm or macosx64"
+elif [ "$1" != "linux64" ] && [ "$1" != "linuxarm64" ] && [ "$1" != "linuxarm" ] && [ "$1" != "macosx64" ]; then
+  echo "ERROR: Unsupported target platform: $1"
+  exit 1
 else
   DIR="$( cd "$( dirname "$0" )" && cd .. && pwd )"
   DISTRIB_PATH="${DIR}/binary_distrib/$1"

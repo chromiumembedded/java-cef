@@ -5,6 +5,7 @@
 from __future__ import absolute_import
 from __future__ import print_function
 from date_util import *
+from distrib_util import get_platform_config
 from file_util import *
 from optparse import OptionParser
 import os
@@ -21,7 +22,7 @@ def get_readme_component(name):
   """ Loads a README file component. """
   paths = []
   # platform directory
-  paths.append(os.path.join(script_dir, 'distrib', platform))
+  paths.append(os.path.join(script_dir, 'distrib', platform_config[0]))
 
   # shared directory
   paths.append(os.path.join(script_dir, 'distrib'))
@@ -54,18 +55,9 @@ def create_readme():
   data = data.replace('$CHROMIUM_VER$', chromium_ver)
   data = data.replace('$DATE$', date)
 
-  if platform == 'win32':
-    platform_str = 'Windows 32-bit'
-  elif platform == 'win64':
-    platform_str = 'Windows 64-bit'
-  elif platform == 'macosx64':
-    platform_str = 'Mac OS-X 64-bit'
-  elif platform == 'linux32':
-    platform_str = 'Linux 32-bit'
-  elif platform == 'linux64':
-    platform_str = 'Linux 64-bit'
-
-  data = data.replace('$PLATFORM$', platform_str)
+  data = data.replace('$PLATFORM$', platform_config[1])
+  data = data.replace('$RUNTIME_BITS$', platform_config[2])
+  data = data.replace('$JOGAMP_PLATFORM$', platform_config[3])
 
   write_file(os.path.join(output_dir, 'README.txt'), data)
   if not options.quiet:
@@ -109,9 +101,10 @@ output_dir = options.outputdir
 
 # Test the operating system.
 platform = options.platform
-if (platform != 'linux32' and platform != 'linux64' and
-    platform != 'macosx64' and platform != 'win32' and platform != 'win64'):
-  print('Unsupported target \"' + platform + '\"')
+try:
+  platform_config = get_platform_config(platform)
+except ValueError as error:
+  print(error)
   sys.exit(1)
 
 # script directory

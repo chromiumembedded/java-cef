@@ -8,7 +8,7 @@ setlocal
 cd ..
 
 if "%1" == "" (
-echo ERROR: Please specify a target platform: win32 or win64
+echo ERROR: Please specify a target platform: win32, win64 or winarm64
 set ERRORLEVEL=1
 goto end
 )

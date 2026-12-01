@@ -5,7 +5,7 @@
 
 # Determine the absolute path to the current directory.
 DIR="$( cd "$( dirname "$0" )" && pwd )"
-LIB_PATH="$DIR/bin/lib/linux64"
+LIB_PATH="$DIR/bin/lib/$JCEF_PLATFORM$"
 
 if [ -z "$1" ]; then
   EXAMPLE="detailed"

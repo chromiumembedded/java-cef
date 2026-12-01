@@ -10,7 +10,7 @@ docs        Contains documentation for the org.cef package.
 USAGE
 -----
 
-1. Install a 32-bit version of the Java 7 runtime.
+1. Install a $RUNTIME_BITS$-bit Java runtime, version 7 through 25.
 2. Add the Java bin folder to your system PATH.
 3. Execute the run.bat script to run the MainFrame sample application.
 4. Optionally recompile the sample application and update jcef-tests.jar

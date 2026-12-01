@@ -9,7 +9,7 @@ setlocal
 cd ..
 
 if "%1" == "" (
-echo ERROR: Please specify a target platform: win32 or win64
+echo ERROR: Please specify a target platform: win32, win64 or winarm64
 set ERRORLEVEL=1
 goto end
 )
@@ -30,12 +30,16 @@ set OUT_DOCS_PATH=".\out\docs"
 set SOURCE_PATH=".\java"
 set JOGAMP_PATH=".\third_party\jogamp"
 set JOGAMP_JAR_PATH="%JOGAMP_PATH%\jar"
-set TOOLS_DISTRIB_PATH=".\tools\distrib\%1"
 
-if "%1" == "win32" (
-set JOGAMP_JAR_SUFFIX="i586"
-) else (
-set JOGAMP_JAR_SUFFIX="amd64"
+set "JOGAMP_NATIVE_PLATFORM="
+for /f "delims=" %%A in ('python tools\distrib_util.py --platform %1 --field jogamp') do set "JOGAMP_NATIVE_PLATFORM=%%A"
+if not defined JOGAMP_NATIVE_PLATFORM exit /b 1
+for %%C in (gluegen-rt jogl-all) do (
+  if not exist %JOGAMP_JAR_PATH%\%%C-natives-%JOGAMP_NATIVE_PLATFORM%.jar (
+    echo ERROR: Missing target-native dependency: %%C-natives-%JOGAMP_NATIVE_PLATFORM%.jar
+    echo Provide JOGL/GlueGen natives matching the Java libraries and target architecture.
+    exit /b 1
+  )
 )
 
 :: Create the JCEF jar file.
@@ -51,9 +55,9 @@ cd ..
 :: Copy JAR files to the bin directory.
 if not exist %DISTRIB_BIN_PATH% mkdir %DISTRIB_BIN_PATH%
 copy %JOGAMP_JAR_PATH%\gluegen-rt.jar %DISTRIB_BIN_PATH%
-copy %JOGAMP_JAR_PATH%\gluegen-rt-natives-windows-%JOGAMP_JAR_SUFFIX%.jar %DISTRIB_BIN_PATH%
+copy %JOGAMP_JAR_PATH%\gluegen-rt-natives-%JOGAMP_NATIVE_PLATFORM%.jar %DISTRIB_BIN_PATH%
 copy %JOGAMP_JAR_PATH%\jogl-all.jar %DISTRIB_BIN_PATH%
-copy %JOGAMP_JAR_PATH%\jogl-all-natives-windows-%JOGAMP_JAR_SUFFIX%.jar %DISTRIB_BIN_PATH%
+copy %JOGAMP_JAR_PATH%\jogl-all-natives-%JOGAMP_NATIVE_PLATFORM%.jar %DISTRIB_BIN_PATH%
 copy %OUT_PATH%\jcef.jar %DISTRIB_BIN_PATH%
 
 :: Copy test programs and its sources to the bin directory.
@@ -85,8 +89,7 @@ call python tools\make_readme.py --output-dir %DISTRIB_PATH%\ --platform %DISTRI
 :: Copy miscellaneous files to the root directory.
 copy .\LICENSE.txt %DISTRIB_PATH%
 xcopy /sfy %JOGAMP_PATH%\*.LICENSE.txt %DISTRIB_PATH%
-:: Cannot use a variable substitution for /exclude because otherwise xcopy will fail.
-xcopy /sfy %TOOLS_DISTRIB_PATH%\* %DISTRIB_PATH% /exclude:.\tools\distrib\EXCLUDE_FILES.txt
+call python tools\distrib_util.py --platform %1 --output-dir %DISTRIB_PATH%
 
 :end
 endlocal & set RETURNCODE=%ERRORLEVEL%

@@ -23,13 +23,24 @@ Ongoing development of JCEF occurs on the [master branch](https://github.com/chr
 
 # Building from Source Code
 
-Building JCEF from source code is currently supported on Windows, Linux and MacOS for 64-bit Oracle Java targets. 32-bit builds are also possible on Windows and Linux but they are untested.
+JCEF supports the following target architectures, using a matching Java runtime:
+
+| Platform | Architectures |
+| --- | --- |
+| Windows | x86-64 and ARM64 |
+| MacOS | x86-64 and ARM64 (Apple Silicon) |
+| Linux | x86-64, ARM64 and 32-bit ARM |
+
+32-bit Windows builds are also possible but untested. 32-bit Intel Linux builds
+are unsupported. The manual build selects a matching CEF distribution from the
+target architecture. Cross-compilation requires a target compiler/toolchain and
+matching Java installation; setting `PROJECT_ARCH` alone does not provide them.
 
 To build JCEF from source code you should begin by installing the build prerequisites for your operating system and development environment. For all platforms this includes:
 
 * [CMake](http://cmake.org/download/) version 3.21 or newer.
 * [Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
-* [Java](https://java.com/en/download/) version 7 to 14.
+* [Java Development Kit (JDK)](https://java.com/en/download/) version 7 to 25.
 * [Python](https://www.python.org/downloads/) version 2.6+ or 3+.
 
 For Linux platforms:
@@ -39,7 +50,7 @@ For Linux platforms:
 For MacOS platforms:
 
 * [Apache Ant](https://ant.apache.org/bindownload.cgi) is required to build the Java app bundle.
-* Java version newer than 8u121 is required.
+* Java versions newer than 8u121 through JDK 25 are supported.
 * Xcode 16 to 27 building on MacOS 14.5 (Sonoma) or newer, using a macOS
   version supported by the selected Xcode release. See Apple's
   [Xcode system requirements](https://developer.apple.com/xcode/system-requirements/).
@@ -59,8 +70,13 @@ For Windows platforms:
 
 ## Building with Docker or GitHub Actions
 
-For a quick and easy build setup, you can run your builds on Docker (Linux/Windows) or use GitHub Actions (with Docker). The [jcefbuild repository on GitHub](https://github.com/jcefmaven/jcefbuild) can be forked and used to compile your own custom sources, providing one-line build scripts for each platform, Docker environments for Linux and Windows, as well as GitHub Actions workflows for all platforms. It also adds support for more build
-architectures (arm64 + arm/v6 on Linux, arm64 on Windows). For more information, visit the repository readme file.
+For a quick and easy build setup, you can run your builds on Docker
+(Linux/Windows) or use GitHub Actions (with Docker). The [jcefbuild repository on
+GitHub](https://github.com/jcefmaven/jcefbuild) can be forked and used to compile
+your own custom sources, providing one-line build scripts for each platform,
+Docker environments for Linux and Windows, as well as GitHub Actions workflows
+for all platforms. For architecture-specific setup, including Windows ARM64 and
+Linux ARM builds, visit that repository's README.
 
 ## Building Manually
 
@@ -123,9 +139,40 @@ cmake --build . --config Release
 # Alternatively, open jcef.sln in Visual Studio
 # - Select Build > Configuration Manager and change the "Active solution configuration" to "Release"
 # - Select Build > Build Solution.
+
+# Windows: Generate and build ARM64 VS2022 project files.
+cmake -G "Visual Studio 17 2022" -A ARM64 ..
+cmake --build . --config Release
 ```
 
 JCEF supports a number of different project formats via CMake including [Ninja](http://martine.github.io/ninja/). See comments in the top-level [CMakeLists.txt](https://github.com/chromiumembedded/java-cef/blob/master/CMakeLists.txt) file for additional CMake usage instructions.
+
+On native Linux ARM64 and ARM systems, CMake selects `linuxarm64` and `linuxarm`
+respectively. `-DPROJECT_ARCH=arm64` or `arm` can select the CEF architecture
+explicitly when using a matching toolchain. MacOS uses `arm64` or `x86_64`;
+Windows uses the compiler architecture selected by Visual Studio's `-A` option
+or the Ninja developer environment.
+
+Use the corresponding platform argument for Java compilation, launch, tests and
+packaging:
+
+| Target | Tool platform | JOGL/GlueGen native suffix |
+| --- | --- | --- |
+| Linux x86-64 | `linux64` | `linux-amd64` |
+| Linux ARM64 | `linuxarm64` | `linux-aarch64` |
+| Linux ARM | `linuxarm` | `linux-armv6hf` |
+| Windows x86 | `win32` | `windows-i586` |
+| Windows x86-64 | `win64` | `windows-amd64` |
+| Windows ARM64 | `winarm64` | `windows-aarch64` |
+| MacOS x86-64 or ARM64 | `macosx64` | `macosx-universal` |
+
+The checkout supplies Intel Linux/Windows native JARs and universal macOS JARs.
+Other targets require matching `gluegen-rt-natives-<suffix>.jar` and
+`jogl-all-natives-<suffix>.jar` under `third_party/jogamp/jar/`, built for the
+same JOGL/GlueGen version as the Java libraries. Packaging checks these inputs
+before assembling a distribution; it never substitutes Intel natives for ARM.
+Architecture selection does not establish native build or runtime validation on
+that platform; record results using the [testing guide](testing.md).
 
 On macOS, targets and bundled components use ad-hoc signing by default. To use
 an installed signing identity, pass

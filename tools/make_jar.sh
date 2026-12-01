@@ -4,7 +4,10 @@
 # that can be found in the LICENSE file.
 
 if [ -z "$1" ]; then
-  echo "ERROR: Please specify a build target: linux32 or linux64"
+  echo "ERROR: Please specify a build target: linux64, linuxarm64 or linuxarm"
+elif [ "$1" != "linux64" ] && [ "$1" != "linuxarm64" ] && [ "$1" != "linuxarm" ]; then
+  echo "ERROR: Unsupported target platform: $1"
+  exit 1
 else
   DIR="$( cd "$( dirname "$0" )" && cd .. && pwd )"
   OUT_DIR="${DIR}/out/$1"

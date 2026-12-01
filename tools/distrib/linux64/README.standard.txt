@@ -10,7 +10,7 @@ docs        Contains documentation for the org.cef package.
 USAGE
 -----
 
-1. Install a 64-bit version of the Oracle Java 7 runtime.
+1. Install a $RUNTIME_BITS$-bit Java runtime, version 7 through 25.
 2. Execute the run.sh script to run the MainFrame sample application.
 3. Optionally recompile the sample application and update jcef-tests.jar
    by running the compile.sh script.
