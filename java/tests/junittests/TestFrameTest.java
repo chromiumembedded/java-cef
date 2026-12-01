@@ -21,6 +21,15 @@ class TestFrameTest {
 
     @Test
     void minimal() {
+        runMinimal(false);
+    }
+
+    @Test
+    void minimalOsr() {
+        runMinimal(true);
+    }
+
+    private void runMinimal(boolean useOSR) {
         final String testUrl = "https://jcef.test/test.html";
         TestFrame frame = new TestFrame() {
             @Override
@@ -30,7 +39,7 @@ class TestFrameTest {
 
                 addResource(testUrl, "<html><body>Test!</body></html>", "text/html");
 
-                createBrowser(testUrl);
+                createBrowser(testUrl, useOSR);
 
                 super.setupTest();
             }
