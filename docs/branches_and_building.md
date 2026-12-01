@@ -46,6 +46,13 @@ For MacOS platforms:
   The Xcode command-line tools must also be installed. The deployment target
   for built applications is MacOS 13.0 (Ventura).
 
+JCEF enables Chromium's `MacOcclusionForceShutoff` feature by default on macOS,
+merging it with the application's existing `enable-features` list. This disables
+manual window occlusion detection on macOS 26 and newer to prevent deferred
+occlusion updates from accessing destroyed Chromium state during shutdown.
+Applications can opt out with `--disable-features=MacOcclusionForceShutoff` in
+`CefAppHandler.onBeforeCommandLineProcessing`.
+
 For Windows platforms:
 
 * Visual Studio 2022 building on Windows 10 or newer. Windows 10/11 64-bit is recommended.

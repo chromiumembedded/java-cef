@@ -18,6 +18,7 @@
 
 #include "client_app.h"
 #include "client_handler.h"
+#include "context.h"
 #include "critical_wait.h"
 #include "jni_util.h"
 #include "render_handler.h"
@@ -225,6 +226,8 @@ bool g_handling_send_event = false;
   for (int i = 0; i < 10; ++i)
     CefDoMessageLoopWork();
 
+  // Release the temporary AppKit window on the UI thread while CEF is loaded.
+  Context::GetInstance()->OnContextShutdown();
   CefShutdown();
   g_client_app_ = nullptr;
 
@@ -236,7 +239,11 @@ bool g_handling_send_event = false;
 }
 
 + (void)setVisibility:(SetVisibilityParams*)params {
-  if (g_client_app_) {
+  // The browser may close before this asynchronous callback reaches AppKit.
+  g_browsers_lock_.Lock();
+  bool browser_exists = g_browsers_.count(params->handle_) > 0;
+  g_browsers_lock_.Unlock();
+  if (g_client_app_ && browser_exists) {
     NSView* wh = CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(params->handle_);
     bool isHidden = [wh isHidden];
     if (isHidden == params->isVisible_) {

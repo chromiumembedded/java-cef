@@ -28,9 +28,7 @@ ClientApp::ClientApp(const std::string& cache_path,
 void ClientApp::OnBeforeCommandLineProcessing(
     const CefString& process_type,
     CefRefPtr<CefCommandLine> command_line) {
-  // If the java code has registered an AppHandler, we'll forward
-  // the commandline processing to it before we append the essential
-  // switches "locale_pak" and "use-core-animation".
+  // Forward application switches before adding native defaults.
   if (handle_ && process_type.empty()) {
     ScopedJNIEnv env;
     if (!env)
@@ -56,6 +54,17 @@ void ClientApp::OnBeforeCommandLineProcessing(
 
     // Skip keychain prompt on startup.
     command_line->AppendSwitch("use-mock-keychain");
+
+    // Disable manual occlusion detection on macOS 26+ to avoid deferred
+    // occlusion updates accessing destroyed Chromium state after CefShutdown.
+    std::string enable_features =
+        command_line->GetSwitchValue("enable-features");
+    if (!enable_features.empty()) {
+      enable_features += ",";
+    }
+    enable_features += "MacOcclusionForceShutoff";
+    command_line->RemoveSwitch("enable-features");
+    command_line->AppendSwitchWithValue("enable-features", enable_features);
 #endif  // defined(OS_MACOSX)
 
     if (cache_path_.empty() &&

@@ -458,7 +458,7 @@ public class CefClient extends CefClientHandler
         if (browser == null) return;
 
         focusedBrowser_ = browser;
-        browser.setFocus(true);
+        // Requesting focus again can synchronously reenter this callback.
         if (focusHandler_ != null) focusHandler_.onGotFocus(browser);
     }
 

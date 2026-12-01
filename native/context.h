@@ -31,6 +31,9 @@ class Context {
                   jobject appHandler,
                   jobject jsettings);
   void OnContextInitialized();
+#if defined(OS_MACOSX)
+  void OnContextShutdown();
+#endif
   void DoMessageLoopWork();
   void Shutdown();
 

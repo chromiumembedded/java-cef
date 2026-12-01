@@ -930,6 +930,15 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
             jboolean osr,
             jboolean transparent) {
   ScopedJNIEnv env;
+  // Multiple creation requests can queue before Java receives the asynchronous
+  // notification. Recheck on the UI thread before creating another browser.
+  ScopedJNIClass browser_class(env, "org/cef/browser/CefBrowser_N");
+  int is_pending = 0;
+  if (!GetJNIFieldBoolean(env, browser_class, objs->jbrowser, "isPending_",
+                          &is_pending) ||
+      is_pending) {
+    return;
+  }
   CefRefPtr<ClientHandler> clientHandler = GetCefFromJNIObject<ClientHandler>(
       env, objs->jclientHandler, "CefClientHandler");
   if (!clientHandler.get())
