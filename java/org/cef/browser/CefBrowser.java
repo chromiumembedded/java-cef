@@ -413,6 +413,14 @@ public interface CefBrowser {
     public void setWindowlessFrameRate(int frameRate);
 
     /**
+     * Send an external begin frame to trigger frame rendering when external begin frame
+     * scheduling is enabled. Use a windowless browser with
+     * {@link org.cef.CefBrowserSettings#external_begin_frame_enabled} set to true,
+     * and call this method at the desired frame rate.
+     */
+    public void sendExternalBeginFrame();
+
+    /**
      * Returns the maximum rate in frames per second (fps) that {@code CefRenderHandler::onPaint}
      * will be called for a windowless browser. The actual fps may be lower if the browser cannot
      * generate frames at the requested rate. The minimum value is 1, and the maximum value is 60

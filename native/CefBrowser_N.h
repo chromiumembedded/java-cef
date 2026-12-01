@@ -559,6 +559,14 @@ Java_org_cef_browser_CefBrowser_1N_N_1SetWindowlessFrameRate(JNIEnv*,
 
 /*
  * Class:     org_cef_browser_CefBrowser_N
+ * Method:    N_SendExternalBeginFrame
+ * Signature: ()V
+ */
+JNIEXPORT void JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1SendExternalBeginFrame(JNIEnv*, jobject);
+
+/*
+ * Class:     org_cef_browser_CefBrowser_N
  * Method:    N_GetWindowlessFrameRate
  * Signature: (Lorg/cef/browser/CefBrowser_N/IntCallback;)V
  */
@@ -567,17 +575,6 @@ Java_org_cef_browser_CefBrowser_1N_N_1GetWindowlessFrameRate(JNIEnv*,
                                                              jobject,
                                                              jobject);
 
-#ifdef __cplusplus
-}
-#endif
-#endif
-/* Header for class org_cef_browser_CefBrowser_N_IntCallback */
-
-#ifndef _Included_org_cef_browser_CefBrowser_N_IntCallback
-#define _Included_org_cef_browser_CefBrowser_N_IntCallback
-#ifdef __cplusplus
-extern "C" {
-#endif
 #ifdef __cplusplus
 }
 #endif
