@@ -35,7 +35,7 @@ requirements.
 | --- | --- |
 | Coding standards, compatibility and attribution | [Code changes](../CONTRIBUTING.md#code-changes) |
 | Build prerequisites, launch and packaging | [Branches and building](branches_and_building.md), [CMake configuration](../CMakeLists.txt), [native targets](../native/CMakeLists.txt) |
-| Test selection, placement, discovery and execution cost | [Choose test coverage](../CONTRIBUTING.md#choose-test-coverage), [JUnit tests](../java/tests/junittests) |
+| Test selection, placement, discovery and execution cost | [Choose test coverage](testing.md#choose-test-coverage), [JUnit tests](../java/tests/junittests) |
 | Java interfaces and JNI implementation | [Java API](../java/org/cef), [native sources](../native), [JNI header generation](../tools/make_all_jni_headers.sh) |
 | Git and pull request workflow | [Contributing with Git](contributing_with_git.md) |
 | Documentation changes | [Documentation guidance](../CONTRIBUTING.md#documentation) |
@@ -54,7 +54,7 @@ actual callers and documented contracts. Distinguish a demonstrated defect from
 a plausible risk that still needs evidence.
 
 Map affected behavior to tests using [coverage-selection
-guidance](../CONTRIBUTING.md#choose-test-coverage). Assess whether new tests
+guidance](testing.md#choose-test-coverage). Assess whether new tests
 fill a distinct gap at the appropriate level and whether their runtime, compute
 and disk costs are justified; avoid requesting duplicative or exhaustive
 coverage without a corresponding guarantee. Confirm that existing assertions,

@@ -2,7 +2,8 @@
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AI_POLICY.md](AI_POLICY.md) before
 changing code or documentation. CONTRIBUTING.md owns coding standards, public
-interface approval, JNI regeneration, test selection and validation requirements.
+interface approval and JNI regeneration. Follow the [testing guide](docs/testing.md)
+for test selection and validation requirements.
 Use [plan guidance](docs/plan-guidance.md) for execution plans and
 [review guidance](docs/review-guidance.md) for reviews.
 

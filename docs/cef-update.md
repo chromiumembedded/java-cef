@@ -58,7 +58,7 @@ the contribution guide.
 ## Build and validate
 
 Use the existing [build and launch workflow](branches_and_building.md#building)
-and [test coverage guidance](../CONTRIBUTING.md#choose-test-coverage). For a CEF
+and [test coverage guidance](testing.md#choose-test-coverage). For a CEF
 update, the validation record must cover:
 
 1. **Native and Java builds against the target.** Reconfigure and rebuild the
@@ -77,9 +77,8 @@ update, the validation record must cover:
    Exercise both windowed and off-screen rendering, plus affected features
    such as popups, DevTools, downloads or error callbacks.
 4. **JUnit coverage.** Run the existing JUnit suite through the platform
-   runners described in the contribution guide. Record test counts and skips.
-   The current runners do not supply a macOS bundle launch workflow; report
-   that limitation rather than treating the sample smoke as JUnit coverage.
+   runners described in the [testing guide](testing.md#run-tests). Record test
+   counts and skips. On macOS, use the bundle runner described there.
 5. **Distribution checks.** Create the Release distribution using the
    [packaging workflow](branches_and_building.md#packaging). Launch its sample
    from a separate directory to check that the new CEF runtime, resources and
@@ -98,20 +97,13 @@ outputs and downloaded dependencies untracked.
 
 ## Commit message
 
-Use `Update to CEF` followed by the full selected version. Apply the
-[issue-reference convention](../CONTRIBUTING.md#commit-messages) at the end of
-the first line when applicable.
+Follow the [commit-message guidance](../CONTRIBUTING.md#commit-messages).
+Suggested format:
 
 ```text
 Update to CEF <full-cef-version>
 
-Describe required API, JNI, build or runtime adaptations and their reason.
-Call out compatibility decisions and user-visible changes.
+<Required integration changes and compatibility decisions, if any.>
 
-State the builds, samples, JUnit and distribution checks actually run,
-including platforms/configurations and any untested coverage.
+<Completed validation checks and results.>
 ```
-
-Replace the placeholders with the actual changes and results. A pin-only
-update can omit the adaptation paragraph. Keep body lines within 72 columns
-and include any trailers required by [AI_POLICY.md](../AI_POLICY.md).

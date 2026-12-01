@@ -56,39 +56,13 @@ Keep changes focused and preserve unrelated local edits.
   [CMakeLists.txt](CMakeLists.txt) with their Java/JNI mappings, following the
   [CEF update process](docs/cef-update.md). The normal build must not require
   a Chromium source checkout.
+- **Validate changes.** Follow the [testing guide](docs/testing.md) for coverage
+  selection, test execution and reporting requirements.
 - **Follow the [AI policy](AI_POLICY.md).** Contributors remain accountable for
   AI-assisted work and must provide the required disclosure.
 - **Keep local artifacts untracked.** Exclude downloaded dependencies, runtime
   profiles and generated outputs. Use ignored `tmp/` for task-local plans, logs
   and review records.
-
-### Choose test coverage
-
-- **Inspect existing coverage first.** Check assertions, fixtures and discovery
-  in [JUnit tests](java/tests/junittests) and the [simple](java/tests/simple)
-  and [detailed](java/tests/detailed) apps. Extend the owning test where possible.
-  Choose the closest useful test level; justify runtime, compute and peak disk
-  costs against distinct coverage gained. Prefer deterministic signals over
-  sleeps and avoid redundant cases or unjustified full matrices.
-- **Use shared CEF setup.** Tests that initialize CEF use
-  [TestSetupExtension](java/tests/junittests/TestSetupExtension.java) for startup
-  and shutdown. Verify that new tests compile and are discovered by the runner.
-- **Rebuild and exercise affected behavior.** Follow
-  [building and running](docs/branches_and_building.md#building), including
-  relevant failure and cleanup paths. For lifecycle or native integration
-  changes, smoke-test launch, browser creation and shutdown. Exercise windowed
-  and off-screen rendering when affected.
-- **Run platform-appropriate tests.** After compiling Java, run
-  `tools/run_tests.sh linux64 Release` from the root on Linux, or
-  `run_tests.bat win64 Release` from `tools/` on Windows. Match platform and
-  configuration to the build. Both runners select `tests.junittests` and accept
-  extra JUnit console arguments. They provide no macOS bundle test workflow;
-  validate through the app bundle and document any separate JUnit launch setup.
-- **Qualify results precisely.** Use the required desktop session and native
-  dependencies. Reproduce sandbox or display failures in the required host
-  environment before treating them as defects. Report commands, source/build
-  identity, platform, JDK, results and limits. Compilation does not establish
-  runtime behavior, and one platform's success does not qualify the others.
 
 ## Documentation
 
@@ -132,6 +106,13 @@ Longer description of the change: why it is made, relevant context if
 it is part of a series, previous behavior, and newly introduced
 differences, as appropriate.
 ```
+
+The imperative requirement applies only to the summary. Describe the changes
+made and checks performed by the implementing contributor. Report validation
+in past tense with actual outcomes (for example, "Ran all 10 JUnit tests; all
+passed"). Keep checks not run, untested platforms, outstanding qualification
+and reviewer activity in validation or review reports, outside the commit
+message.
 
 Keep message lines within 72 columns for easier log viewing in terminals.
 Normally end the first line with `(fixes #x)` when the change resolves an issue

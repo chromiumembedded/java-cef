@@ -69,6 +69,7 @@ public class TestSetupExtension
 
         // Initialize the singleton CefApp instance.
         CefSettings settings = new CefSettings();
+        settings.root_cache_path = System.getProperty("jcef.test.root_cache_path");
         CefApp.getInstance(settings);
     }
 

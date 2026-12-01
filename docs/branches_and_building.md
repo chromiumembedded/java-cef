@@ -155,6 +155,8 @@ cd /path/to/java-cef/src/jcef_build/native/Release
 open jcef_app.app
 ```
 
+See the [testing guide](testing.md) for validation guidance and troubleshooting.
+
 ### Packaging
 
 After building the Release configurations you can use the _make\_distrib.[bat\|sh]_ script to create a binary distribution.

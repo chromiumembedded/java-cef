@@ -3,8 +3,14 @@
 # reserved. Use of this source code is governed by a BSD-style license
 # that can be found in the LICENSE file.
 
+if [ "$1" = "macosx64" ]; then
+  DIR="$( cd "$( dirname "$0" )" && cd .. && pwd )"
+  shift
+  exec python3 "$DIR/tools/run_tests_mac.py" "$@"
+fi
+
 if [ -z "$1" ]; then
-  echo "ERROR: Please specify a target platform: linux32 or linux64"
+  echo "ERROR: Please specify a target platform: linux32, linux64 or macosx64"
 else
   if [ -z "$2" ]; then
     echo "ERROR: Please specify a build type: Debug or Release"

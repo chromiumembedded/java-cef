@@ -123,7 +123,7 @@ standing rules, reference facts and recurring procedures. Do not turn every
 instruction into a permanent unchecked task. Conditional tasks need an explicit
 condition and a recorded not-applicable disposition when appropriate.
 
-Turn [coverage selection](../CONTRIBUTING.md#choose-test-coverage) into
+Turn [coverage selection](testing.md#choose-test-coverage) into
 concrete plan steps: identify the existing test owner, proposed coverage,
 discovery and setup checks, validation commands, cost trade-offs and remaining
 limits. Schedule formatting, native builds, Java compilation, JUnit and runtime
@@ -142,7 +142,7 @@ steps. Avoid setup that the workflow does not need, such as a Python virtual
 environment when no Python packages are installed.
 
 Record the host, desktop and library prerequisites for each check under
-[validation guidance](../CONTRIBUTING.md#choose-test-coverage). Use existing
+[testing guide](testing.md#run-tests). Use existing
 dependency configuration and caches unless evidence justifies a change.
 
 ## Plans compatible with parallel worktrees
