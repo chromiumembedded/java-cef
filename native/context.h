@@ -35,7 +35,7 @@ class Context {
   void OnContextShutdown();
 #endif
   void DoMessageLoopWork();
-  void Shutdown();
+  void Shutdown(JNIEnv* env, jobject app);
 
  private:
   Context();

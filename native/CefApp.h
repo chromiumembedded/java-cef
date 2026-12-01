@@ -43,6 +43,13 @@ JNIEXPORT void JNICALL Java_org_cef_CefApp_N_1Shutdown(JNIEnv*, jobject);
 
 /*
  * Class:     org_cef_CefApp
+ * Method:    N_FinishShutdown
+ * Signature: ()V
+ */
+JNIEXPORT void JNICALL Java_org_cef_CefApp_N_1FinishShutdown(JNIEnv*, jobject);
+
+/*
+ * Class:     org_cef_CefApp
  * Method:    N_DoMessageLoopWork
  * Signature: ()V
  */
@@ -77,28 +84,6 @@ Java_org_cef_CefApp_N_1RegisterSchemeHandlerFactory(JNIEnv*,
 JNIEXPORT jboolean JNICALL
 Java_org_cef_CefApp_N_1ClearSchemeHandlerFactories(JNIEnv*, jobject);
 
-#ifdef __cplusplus
-}
-#endif
-#endif
-/* Header for class org_cef_CefApp_CefAppState */
-
-#ifndef _Included_org_cef_CefApp_CefAppState
-#define _Included_org_cef_CefApp_CefAppState
-#ifdef __cplusplus
-extern "C" {
-#endif
-#ifdef __cplusplus
-}
-#endif
-#endif
-/* Header for class org_cef_CefApp_CefVersion */
-
-#ifndef _Included_org_cef_CefApp_CefVersion
-#define _Included_org_cef_CefApp_CefVersion
-#ifdef __cplusplus
-extern "C" {
-#endif
 #ifdef __cplusplus
 }
 #endif
