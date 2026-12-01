@@ -69,6 +69,8 @@ git clone https://github.com/chromiumembedded/java-cef.git src
 
 1\. Run CMake to generate platform-specific project files and then build the resulting native targets. See CMake output for any additional steps that may be necessary. For example, to generate a Release build of the `jcef` and `jcef_helper` targets:
 
+Choose one generator and platform configuration below for each build directory.
+
 ```sh
 # Enter the JCEF source code directory.
 cd /path/to/java-cef/src
@@ -83,6 +85,10 @@ cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release ..
 # Build using Make.
 make -j4
 
+# Linux: Alternatively, generate and build with Ninja.
+cmake -G "Ninja" -DCMAKE_BUILD_TYPE=Release ..
+ninja
+
 # MacOS: Generate 64-bit Xcode project files.
 cmake -G "Xcode" -DPROJECT_ARCH="x86_64" ..
 # Open jcef.xcodeproj in Xcode
@@ -95,9 +101,15 @@ cmake -G "Xcode" -DPROJECT_ARCH="arm64" ..
 # - Select Scheme > Edit Scheme and change the "Build Configuration" to "Release"
 # - Select Product > Build.
 
+# MacOS: Alternatively, generate and build ARM64 with Ninja.
+# Use PROJECT_ARCH="x86_64" for an Intel build.
+cmake -G "Ninja" -DPROJECT_ARCH="arm64" -DCMAKE_BUILD_TYPE=Release ..
+ninja
+
 # Windows: Generate 64-bit VS2022 project files.
-cmake -G "Visual Studio 17" -A x64 ..
-# Open jcef.sln in Visual Studio
+cmake -G "Visual Studio 17 2022" -A x64 ..
+cmake --build . --config Release
+# Alternatively, open jcef.sln in Visual Studio
 # - Select Build > Configuration Manager and change the "Active solution configuration" to "Release"
 # - Select Build > Build Solution.
 ```
