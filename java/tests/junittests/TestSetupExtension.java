@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.extension.ExtensionContext.Namespace.GLOBAL;
 import org.cef.CefApp;
 import org.cef.CefApp.CefAppState;
 import org.cef.CefSettings;
+import org.cef.browser.CefRequestContext;
 import org.cef.handler.CefAppHandlerAdapter;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -70,7 +71,10 @@ public class TestSetupExtension
         // Initialize the singleton CefApp instance.
         CefSettings settings = new CefSettings();
         settings.root_cache_path = System.getProperty("jcef.test.root_cache_path");
-        CefApp.getInstance(settings);
+        CefApp app = CefApp.getInstance(settings);
+
+        // Initialize CEF before tests use native objects without a browser.
+        app.createClient().dispose();
     }
 
     // Executed after all tests have completed.
@@ -80,6 +84,9 @@ public class TestSetupExtension
             System.out.println("TestSetupExtension.close");
         }
 
+        // Browser creation caches a shared global context. Release it only after
+        // all tests have finished using it, before CEF checks shutdown ownership.
+        CefRequestContext.getGlobalContext().dispose();
         CefApp.getInstance().dispose();
 
         // Wait for CEF shutdown to complete.
