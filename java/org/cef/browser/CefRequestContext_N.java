@@ -31,18 +31,13 @@ class CefRequestContext_N extends CefRequestContext implements CefNative {
         super();
     }
 
-    static final CefRequestContext_N getGlobalContextNative() {
-        CefRequestContext_N result = null;
-        try {
-            result = CefRequestContext_N.N_GetGlobalContext();
-        } catch (UnsatisfiedLinkError ule) {
-            ule.printStackTrace();
-        }
-
-        if (globalInstance == null) {
-            globalInstance = result;
-        } else if (globalInstance.N_CefHandle == result.N_CefHandle) {
-            result.N_CefRequestContext_DTOR();
+    static synchronized final CefRequestContext_N getGlobalContextNative() {
+        if (globalInstance == null || globalInstance.N_CefHandle == 0) {
+            try {
+                globalInstance = CefRequestContext_N.N_GetGlobalContext();
+            } catch (UnsatisfiedLinkError ule) {
+                ule.printStackTrace();
+            }
         }
         return globalInstance;
     }
