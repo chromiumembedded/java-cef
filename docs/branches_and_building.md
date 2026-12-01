@@ -40,7 +40,11 @@ For MacOS platforms:
 
 * [Apache Ant](https://ant.apache.org/bindownload.cgi) is required to build the Java app bundle.
 * Java version newer than 8u121 is required.
-* Xcode 13.5 to 16.4 building on MacOS 12.0 (Monterey) or newer. The Xcode command-line tools must also be installed.
+* Xcode 16 to 27 building on MacOS 14.5 (Sonoma) or newer, using a macOS
+  version supported by the selected Xcode release. See Apple's
+  [Xcode system requirements](https://developer.apple.com/xcode/system-requirements/).
+  The Xcode command-line tools must also be installed. The deployment target
+  for built applications is MacOS 13.0 (Ventura).
 
 For Windows platforms:
 

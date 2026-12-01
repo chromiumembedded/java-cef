@@ -43,7 +43,7 @@ detect.
 
 | Area | What to check |
 | --- | --- |
-| Enums and constants | Compare names, explicit numeric values, removed entries and range sentinels. Audit the complete target error list (`include/base/cef_net_error_list.h`), keeping `CefLoadHandler.ErrorCode` and `NewJNIErrorCode` in `native/jni_util.cpp` synchronized. |
+| Enums and constants | Compare names, explicit numeric values, removed entries and range sentinels. Audit the complete target error list (`include/base/internal/cef_net_error_list.h`), keeping `CefLoadHandler.ErrorCode` and `NewJNIErrorCode` in `native/jni_util.cpp` synchronized. |
 | Callbacks and methods | Update native declarations and definitions, Java interfaces and adapters, `CefClient` forwarding, JNI method descriptors and arguments, and affected callers. New native parameters need not always be exposed in Java, but forwarding must match the intended Java contract. Regenerate JNI headers when native Java declarations change. |
 | Settings and value types | Review added, removed or renamed fields and their Java/native conversions, defaults and ownership. |
 | Browser and process behavior | Check runtime style, native window embedding, DevTools, popups, cache paths, POSIX signal handling, startup and shutdown. Update examples and API documentation when behavior changes. |

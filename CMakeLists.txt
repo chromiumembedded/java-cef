@@ -35,9 +35,9 @@
 #     libgtk3.0-dev     (required by the cefclient target only)
 #
 # - MacOS requirements:
-#   Xcode 13.5 to 16.4 building on MacOS 12.0 (Monterey) or newer. The Xcode
-#   command-line tools must also be installed. Newer Xcode versions may not have
-#   been been tested and are not recommended.
+#   Xcode 16 to 27 building on MacOS 14.5 (Sonoma) or newer, using a macOS
+#   version supported by the selected Xcode release. The Xcode command-line
+#   tools must also be installed. The deployment target is MacOS 13.0 (Ventura).
 #
 # - Windows requirements:
 #   Visual Studio 2022 building on Windows 10 or newer. Windows 10/11 64-bit is
@@ -129,7 +129,7 @@ set_property(GLOBAL PROPERTY OS_FOLDERS ON)
 
 # Specify the CEF distribution version.
 if(NOT DEFINED CEF_VERSION)
-  set(CEF_VERSION "152.0.6+g708dc14+chromium-152.0.7977.83")
+  set(CEF_VERSION "158.0.6+g23f1736+chromium-158.0.8127.89")
 endif()
 
 # Determine the platform.

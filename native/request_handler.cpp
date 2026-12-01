@@ -204,6 +204,8 @@ void RequestHandler::OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser,
     JNI_CASE(env, "org/cef/handler/CefRequestHandler$TerminationStatus",
              TS_INTEGRITY_FAILURE, jstatus);
     JNI_CASE(env, "org/cef/handler/CefRequestHandler$TerminationStatus",
+             TS_EVICTED_FOR_MEMORY, jstatus);
+    JNI_CASE(env, "org/cef/handler/CefRequestHandler$TerminationStatus",
              TS_NUM_VALUES, jstatus);
   }
 

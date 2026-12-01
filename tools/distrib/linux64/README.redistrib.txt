@@ -27,8 +27,7 @@ The following components are required. JCEF will not function without them.
   * icudtl.dat
 
 * V8 snapshot data.
-  * natives_blob.bin
-  * snapshot_blob.bin
+  * v8_context_snapshot.bin
 
 Optional components:
 

@@ -27,6 +27,7 @@ public interface CefRequestHandler {
         TS_PROCESS_OOM, //!< Out of memory.
         TS_LAUNCH_FAILED, //!< Failed to launch.
         TS_INTEGRITY_FAILURE, //!< Integrity check failed.
+        TS_EVICTED_FOR_MEMORY, //!< Proactively terminated to reclaim memory.
         TS_NUM_VALUES
     }
 
