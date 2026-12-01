@@ -18,7 +18,13 @@ else
       exit 1
     fi
 
-    CLS_PATH="${DIR}/third_party/jogamp/jar/*:$OUT_PATH"
+    # The JUnit console launcher's -cp option does not expand a trailing "/*"
+    # wildcard the way the java launcher does, so list the jogamp jars
+    # explicitly. They are needed by tests that create OSR browsers.
+    CLS_PATH="$OUT_PATH"
+    for jar in "${DIR}"/third_party/jogamp/jar/*.jar; do
+      CLS_PATH="${jar}:${CLS_PATH}"
+    done
 
     # Necessary for jcef_helper to find libcef.so.
     if [ -n "$LD_LIBRARY_PATH" ]; then
@@ -32,7 +38,7 @@ else
     shift
     shift
 
-    LD_PRELOAD=libcef.so java -Djava.library.path="$LIB_PATH" -jar "${DIR}"/third_party/junit/junit-platform-console-standalone-*.jar -cp "$OUT_PATH" --select-package tests.junittests "$@"
+    LD_PRELOAD=libcef.so java -Djava.library.path="$LIB_PATH" -jar "${DIR}"/third_party/junit/junit-platform-console-standalone-*.jar -cp "$CLS_PATH" --select-package tests.junittests "$@"
   fi
 fi
 
