@@ -24,7 +24,10 @@ std::string GetTempFileName(const std::string& identifer, bool useParentId) {
   CefString tmpPath;
   if (!CefGetPath(PK_DIR_TEMP, tmpPath))
     tmpPath = "/tmp/";
-  tmpName << tmpPath.ToString().c_str();
+  const std::string path = tmpPath.ToString();
+  tmpName << path;
+  if (!path.empty() && path.back() != '/')
+    tmpName << '/';
   tmpName << "jcef-p" << (useParentId ? util::GetParentPid() : util::GetPid());
   tmpName << (identifer.empty() ? "" : "_") << identifer.c_str() << ".tmp";
   return tmpName.str();
