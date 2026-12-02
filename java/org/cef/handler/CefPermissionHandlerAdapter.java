@@ -8,6 +8,10 @@ import org.cef.browser.CefFrame;
 import org.cef.callback.CefMediaAccessCallback;
 import org.cef.callback.CefPermissionPromptCallback;
 
+/**
+ * Default permission policy. Permission prompts are denied unless explicitly
+ * allowed with {@link #setPermission(CefPermissionRequestType, boolean)}.
+ */
 public abstract class CefPermissionHandlerAdapter implements CefPermissionHandler {
     private final Map<CefPermissionRequestType, Boolean> promptPolicy = new EnumMap<>(CefPermissionRequestType.class);
 
@@ -63,6 +67,8 @@ public abstract class CefPermissionHandlerAdapter implements CefPermissionHandle
                 case LOCAL_NETWORK_ACCESS:
                 case LOCAL_NETWORK:
                 case LOOPBACK_NETWORK:
+                case SENSORS:
+                case AMBIENT_LOGIN:
                     if (!isAllowed(type)) {
                         return CefPermissionRequestResult.DENY;
                     }
@@ -94,8 +100,7 @@ public abstract class CefPermissionHandlerAdapter implements CefPermissionHandle
             String requestingOrigin,
             int requestedPermissions,
             CefMediaAccessCallback callback) {
-        callback.Continue(requestedPermissions);
-        return true;
+        return false;
     }
 
     @Override

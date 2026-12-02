@@ -830,7 +830,7 @@ public class CefClient extends CefClientHandler
             int requestedPermissions,
             CefMediaAccessCallback callback) {
         if (permissionHandler_ != null && browser != null) {
-            return permissionHandler_.onRequestMediaAccessPermission(rowser, frame, requestingOrigin, requestedPermissions, callback);
+            return permissionHandler_.onRequestMediaAccessPermission(browser, frame, requestingOrigin, requestedPermissions, callback);
         }
         return false;
     }

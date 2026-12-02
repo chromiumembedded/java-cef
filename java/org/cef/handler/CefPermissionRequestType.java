@@ -31,7 +31,9 @@ public enum CefPermissionRequestType {
     FILE_SYSTEM_ACCESS(1 << 24),
     LOCAL_NETWORK_ACCESS(1 << 25),
     LOCAL_NETWORK(1 << 26),
-    LOOPBACK_NETWORK(1 << 27);
+    LOOPBACK_NETWORK(1 << 27),
+    SENSORS(1 << 28),
+    AMBIENT_LOGIN(1 << 29);
 
     private final int mask;
 

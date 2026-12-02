@@ -36,8 +36,13 @@ bool PermissionHandler::OnRequestMediaAccessPermission(
                   static_cast<jint>(requested_permissions),
                   jcallback);
 
-  if (jcallback)
+  if (jcallback) {
+    if (jresult == JNI_FALSE) {
+      SetCefForJNIObject<CefMediaAccessCallback>(env, jcallback, nullptr,
+                                                 "CefMediaAccessCallback");
+    }
     env->DeleteLocalRef(jcallback);
+  }
 
   return (jresult != JNI_FALSE);
 }
@@ -73,8 +78,13 @@ bool PermissionHandler::OnShowPermissionPrompt(
 
   if (jpermissionSet)
     env->DeleteLocalRef(jpermissionSet);
-  if (jcallback)
+  if (jcallback) {
+    if (jresult == JNI_FALSE) {
+      SetCefForJNIObject<CefPermissionPromptCallback>(
+          env, jcallback, nullptr, "CefPermissionPromptCallback");
+    }
     env->DeleteLocalRef(jcallback);
+  }
 
   return (jresult != JNI_FALSE);
 }

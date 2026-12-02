@@ -38,12 +38,14 @@ set(JCEF_SRCS
   CefFrame_N.h
   CefJSDialogCallback_N.h
   CefJSDialogCallback_N.cpp
+  CefMediaAccessCallback_N.h
   CefMediaAccessCallback_N.cpp
   CefMenuModel_N.cpp
   CefMenuModel_N.h
   CefMessageRouter_N.cpp
   CefMessageRouter_N.h
   CefPermissionPromptCallback_N.cpp
+  CefPermissionPromptCallback_N.h
   CefPostData_N.cpp
   CefPostData_N.h
   CefPostDataElement_N.cpp
