@@ -4,6 +4,8 @@
 
 #include "CefBrowser_N.h"
 
+#include <limits>
+
 #include "include/base/cef_callback.h"
 #include "include/cef_browser.h"
 #include "include/cef_parser.h"
@@ -2017,7 +2019,11 @@ Java_org_cef_browser_CefBrowser_1N_N_1SendMouseWheelEvent(
     CallJNIMethodI_V(env, cls, mouse_wheel_event, "getUnitsToScroll", &delta);
   }
 
-  double deltaX = 0, deltaY = 0;
+  // AWT uses positive values for down/right; CEF uses positive up/left.
+  delta = delta == std::numeric_limits<int>::min()
+              ? std::numeric_limits<int>::max()
+              : -delta;
+  int deltaX = 0, deltaY = 0;
   if (cef_event.modifiers & EVENTFLAG_SHIFT_DOWN)
     deltaX = delta;
   else
