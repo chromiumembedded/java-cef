@@ -61,7 +61,11 @@ Java_org_cef_network_CefPostDataElement_1N_N_1SetToFile(JNIEnv* env,
   CefRefPtr<CefPostDataElement> dataElement = GetSelf(self);
   if (!dataElement)
     return;
-  dataElement->SetToFile(GetJNIString(env, jfilename));
+  // CEF requires a non-empty file name.
+  CefString fileName = GetJNIString(env, jfilename);
+  if (fileName.empty())
+    return;
+  dataElement->SetToFile(fileName);
 }
 
 JNIEXPORT void JNICALL

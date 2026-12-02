@@ -70,7 +70,11 @@ Java_org_cef_network_CefRequest_1N_N_1SetURL(JNIEnv* env,
   CefRefPtr<CefRequest> request = GetSelf(self);
   if (!request)
     return;
-  request->SetURL(GetJNIString(env, jurl));
+  // CEF requires a non-empty URL.
+  CefString url = GetJNIString(env, jurl);
+  if (url.empty())
+    return;
+  request->SetURL(url);
 }
 
 JNIEXPORT void JNICALL
@@ -204,7 +208,11 @@ Java_org_cef_network_CefRequest_1N_N_1SetMethod(JNIEnv* env,
   CefRefPtr<CefRequest> request = GetSelf(self);
   if (!request)
     return;
-  request->SetMethod(GetJNIString(env, jmethod));
+  // CEF requires a non-empty method.
+  CefString method = GetJNIString(env, jmethod);
+  if (method.empty())
+    return;
+  request->SetMethod(method);
 }
 
 JNIEXPORT jobject JNICALL
@@ -229,10 +237,11 @@ Java_org_cef_network_CefRequest_1N_N_1SetPostData(JNIEnv* env,
   CefRefPtr<CefRequest> request = GetSelf(self);
   if (!request)
     return;
+  // CEF requires non-null post data.
+  if (!jpostData)
+    return;
   ScopedJNIPostData postDataObj(env);
-  if (jpostData) {
-    postDataObj.SetHandle(jpostData, false /* should_delete */);
-  }
+  postDataObj.SetHandle(jpostData, false /* should_delete */);
   request->SetPostData(postDataObj.GetCefObject());
 }
 
@@ -244,7 +253,11 @@ Java_org_cef_network_CefRequest_1N_N_1GetHeaderByName(JNIEnv* env,
   CefRefPtr<CefRequest> request = GetSelf(self);
   if (!request)
     return nullptr;
-  return NewJNIString(env, request->GetHeaderByName(GetJNIString(env, jname)));
+  // CEF requires a non-empty header name.
+  CefString name = GetJNIString(env, jname);
+  if (name.empty())
+    return NewJNIString(env, CefString());
+  return NewJNIString(env, request->GetHeaderByName(name));
 }
 
 JNIEXPORT void JNICALL
@@ -257,9 +270,12 @@ Java_org_cef_network_CefRequest_1N_N_1SetHeaderByName(JNIEnv* env,
   CefRefPtr<CefRequest> request = GetSelf(self);
   if (!request)
     return;
-  return request->SetHeaderByName(GetJNIString(env, jname),
-                                  GetJNIString(env, jvalue),
-                                  joverride != JNI_FALSE);
+  // CEF requires a non-empty header name.
+  CefString name = GetJNIString(env, jname);
+  if (name.empty())
+    return;
+  request->SetHeaderByName(name, GetJNIString(env, jvalue),
+                           joverride != JNI_FALSE);
 }
 
 JNIEXPORT void JNICALL
@@ -309,8 +325,12 @@ Java_org_cef_network_CefRequest_1N_N_1Set(JNIEnv* env,
     postDataObj.SetHandle(jpostData, false /* should_delete */);
   }
 
-  request->Set(GetJNIString(env, jurl), GetJNIString(env, jmethod),
-               postDataObj.GetCefObject(), headerMap);
+  // CEF requires a non-empty URL and method.
+  CefString url = GetJNIString(env, jurl);
+  CefString method = GetJNIString(env, jmethod);
+  if (url.empty() || method.empty())
+    return;
+  request->Set(url, method, postDataObj.GetCefObject(), headerMap);
 }
 
 JNIEXPORT jint JNICALL
