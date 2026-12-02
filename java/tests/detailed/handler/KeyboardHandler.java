@@ -4,46 +4,58 @@
 
 package tests.detailed.handler;
 
+import org.cef.OS;
 import org.cef.browser.CefBrowser;
+import org.cef.browser.CefFrame;
 import org.cef.handler.CefKeyboardHandlerAdapter;
+import org.cef.misc.EventFlags;
 
 public class KeyboardHandler extends CefKeyboardHandlerAdapter {
     @Override
     public boolean onKeyEvent(CefBrowser browser, CefKeyEvent event) {
         if (!event.focus_on_editable_field && event.windows_key_code == 0x20) {
-            // Special handling for the space character when an input element does not
-            // have focus. Handling the event in OnPreKeyEvent() keeps the event from
-            // being processed in the renderer. If we instead handled the event in the
-            // OnKeyEvent() method the space key would cause the window to scroll in
-            // addition to showing the alert box.
+            // Show an alert for an unhandled space key outside an editable field.
             if (event.type == CefKeyEvent.EventType.KEYEVENT_RAWKEYDOWN) {
                 browser.executeJavaScript("alert('You pressed the space bar!');", "", 0);
             }
             return true;
-        } else if (event.type == CefKeyEvent.EventType.KEYEVENT_RAWKEYDOWN && event.is_system_key) {
-            // CMD+[key] is not working on a Mac.
-            // This switch statement delegates the common keyboard shortcuts to the browser
-            switch (event.unmodified_character) {
-                case 'a':
-                    browser.getFocusedFrame().selectAll();
-                    break;
-                case 'c':
-                    browser.getFocusedFrame().copy();
-                    break;
-                case 'v':
-                    browser.getFocusedFrame().paste();
-                    break;
-                case 'x':
-                    browser.getFocusedFrame().cut();
-                    break;
-                case 'z':
-                    browser.getFocusedFrame().undo();
-                    break;
-                case 'Z':
-                    browser.getFocusedFrame().redo();
-                    break;
-                default:
-                    return false;
+        } else if (OS.isMacintosh() && event.type == CefKeyEvent.EventType.KEYEVENT_RAWKEYDOWN
+                && (event.modifiers & EventFlags.EVENTFLAG_COMMAND_DOWN) != 0
+                && (event.modifiers
+                           & (EventFlags.EVENTFLAG_CONTROL_DOWN | EventFlags.EVENTFLAG_ALT_DOWN))
+                        == 0) {
+            // Handle unconsumed macOS editing shortcuts after renderer handling.
+            char key = Character.toLowerCase(event.unmodified_character);
+            boolean shift = (event.modifiers & EventFlags.EVENTFLAG_SHIFT_DOWN) != 0;
+            if (shift && key != 'z') return false;
+            if (key != 'a' && key != 'c' && key != 'v' && key != 'x' && key != 'z') return false;
+            CefFrame frame = browser.getFocusedFrame();
+            if (frame == null) return false;
+            try {
+                switch (key) {
+                    case 'a':
+                        frame.selectAll();
+                        break;
+                    case 'c':
+                        frame.copy();
+                        break;
+                    case 'v':
+                        frame.paste();
+                        break;
+                    case 'x':
+                        frame.cut();
+                        break;
+                    case 'z':
+                        if (shift)
+                            frame.redo();
+                        else
+                            frame.undo();
+                        break;
+                    default:
+                        return false;
+                }
+            } finally {
+                frame.dispose();
             }
             return true;
         }
