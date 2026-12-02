@@ -45,7 +45,7 @@ To build JCEF from source code you should begin by installing the build prerequi
 * [CMake](http://cmake.org/download/) version 3.21 or newer.
 * [Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
 * [Java Development Kit (JDK)](https://java.com/en/download/) version 7 to 25.
-* [Python](https://www.python.org/downloads/) version 2.6+ or 3+.
+* [Python](https://www.python.org/downloads/) version 3.9 to 3.14.
 
 For Linux platforms:
 

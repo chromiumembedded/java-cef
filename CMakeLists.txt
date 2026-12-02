@@ -186,13 +186,23 @@ if(NOT PYTHON_EXECUTABLE)
   unset(PYTHON_EXECUTABLE)
 
   # Find the python interpreter.
-  find_package(PythonInterp)
+  find_package(PythonInterp 3.9)
 
   if(NOT ${PYTHONINTERP_FOUND})
     message(FATAL_ERROR "A Python installation is required. Set the "
                         "PYTHON_EXECUTABLE environment variable to explicitly "
                         "specify the Python executable path.")
   endif()
+endif()
+
+execute_process(
+  COMMAND "${PYTHON_EXECUTABLE}" -c
+          "import sys; sys.exit(0 if (3, 9) <= sys.version_info[:2] < (3, 15) else 1)"
+  RESULT_VARIABLE PYTHON_VERSION_RESULT
+  )
+if(NOT PYTHON_VERSION_RESULT STREQUAL "0")
+  message(FATAL_ERROR "Python 3.9 through 3.14 is required. Set the "
+                      "PYTHON_EXECUTABLE environment variable to a supported interpreter.")
 endif()
 
 message(STATUS "Using Python: ${PYTHON_EXECUTABLE}")
