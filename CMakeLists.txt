@@ -157,7 +157,8 @@ elseif("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux")
   endif()
 elseif("${CMAKE_SYSTEM_NAME}" STREQUAL "Windows")
   if("${CMAKE_GENERATOR_PLATFORM}" MATCHES "^(ARM64|arm64)$"
-     OR "${CMAKE_SYSTEM_PROCESSOR}" MATCHES "^(ARM64|arm64|aarch64)$")
+     OR "${CMAKE_SYSTEM_PROCESSOR}" MATCHES "^(ARM64|arm64|aarch64)$"
+     OR "${PROJECT_ARCH}" MATCHES "^(arm64|aarch64)$")
     # [multi-platform] Windows ARM64 CEF binary distribution.
     set(CEF_PLATFORM "windowsarm64")
     set(PROJECT_ARCH "arm64")
