@@ -11,8 +11,9 @@ Create or find an issue for each distinct change and describe a concrete
 problem and reproduction or use case. Target the current master branch unless
 fixing a release-branch bug. Include the JCEF revision, CEF binary distribution
 version, operating system, architecture, JDK and compiler versions in build or
-runtime reports. Use the [JCEF
-forum](https://www.magpcss.org/ceforum/viewforum.php?f=17) for usage questions.
+runtime reports. Use the [question issue
+template](https://github.com/chromiumembedded/java-cef/issues/new?template=question.md)
+for usage questions.
 Keep changes focused and preserve unrelated local edits.
 
 ## Code changes

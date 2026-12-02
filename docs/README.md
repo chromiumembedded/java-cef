@@ -15,5 +15,5 @@ The Java Chromium Embedded Framework (JCEF) is a simple framework for embedding 
 
 # External Links
 
-* Support Forum - <http://magpcss.org/ceforum/viewforum.php?f=17>
+* Questions - <https://github.com/chromiumembedded/java-cef/issues/new?template=question.md>
 * Donations - <https://github.com/sponsors/magreenblatt>
