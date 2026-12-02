@@ -7,6 +7,7 @@
 
 #import <Cocoa/Cocoa.h>
 #import <Foundation/NSLock.h>
+#import <QuartzCore/QuartzCore.h>
 #import <jni.h>
 #include <objc/runtime.h>
 
@@ -33,7 +34,8 @@ static std::set<CefWindowHandle> g_browsers_;
 static CriticalLock g_browsers_lock_;
 id g_mouse_monitor_ = nil;
 static CefRefPtr<ClientApp> g_client_app_ = nullptr;
-bool g_shutting_down_ = false;  // Accessed only on AppKit.
+bool g_shutting_down_ = false;         // Accessed only on AppKit.
+bool g_displaying_awt_layer_ = false;  // Accessed only on AppKit.
 bool g_handling_send_event = false;
 
 }  // namespace
@@ -68,6 +70,7 @@ bool g_handling_send_event = false;
 + (void)shutdown;
 + (void)doMessageLoopWork;
 + (void)setVisibility:(SetVisibilityParams*)params;
++ (void)displayDuringLiveResize:(NSNotification*)notification;
 
 @end  // interface CefHandler
 
@@ -193,6 +196,11 @@ bool g_handling_send_event = false;
                                          return evt;
                                      }
                                    }];
+  [[NSNotificationCenter defaultCenter]
+      addObserver:[CefHandler class]
+         selector:@selector(displayDuringLiveResize:)
+             name:NSWindowDidResizeNotification
+           object:nil];
 }
 
 - (BOOL)isHandlingSendEvent {
@@ -252,6 +260,10 @@ bool g_handling_send_event = false;
     [NSEvent removeMonitor:g_mouse_monitor_];
     g_mouse_monitor_ = nil;
   }
+  [[NSNotificationCenter defaultCenter]
+      removeObserver:[CefHandler class]
+                name:NSWindowDidResizeNotification
+              object:nil];
 }
 
 + (void)doMessageLoopWork {
@@ -274,6 +286,39 @@ bool g_handling_send_event = false;
     }
   }
   [params release];
+}
+
++ (void)displayDuringLiveResize:(NSNotification*)notification {
+  ASSERT([NSThread isMainThread]);
+  NSWindow* window = [notification object];
+  if (g_shutting_down_ || g_displaying_awt_layer_ || ![window inLiveResize])
+    return;
+
+  bool has_browser = false;
+  g_browsers_lock_.Lock();
+  for (CefWindowHandle handle : g_browsers_) {
+    if ([CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(handle) window] == window) {
+      has_browser = true;
+      break;
+    }
+  }
+  g_browsers_lock_.Unlock();
+  if (!has_browser)
+    return;
+
+  // Swing paints into the AWT content layer's intermediate buffer during
+  // resizing, but that buffer may not be presented until tracking ends.
+  // Display it here rather than queueing work behind the tracking loop.
+  // The display callback can reenter Java, so hold no browser registry lock.
+  g_displaying_awt_layer_ = true;
+  @try {
+    CALayer* layer = [[window contentView] layer];
+    [layer setNeedsDisplay];
+    [layer displayIfNeeded];
+    [CATransaction flush];
+  } @finally {
+    g_displaying_awt_layer_ = false;
+  }
 }
 
 @end  // implementation CefHandler
@@ -359,9 +404,7 @@ bool g_handling_send_event = false;
 
 - (void)addCefBrowser:(CefRefPtr<CefBrowser>)browser {
   cefBrowser = browser;
-  // Register for the start and end events of "liveResize" to avoid
-  // Java paint updates while someone is resizing the main window (e.g. by
-  // pulling with the mouse cursor)
+  // Track live resizing and refresh the Java clipping bounds when it ends.
   [[NSNotificationCenter defaultCenter]
       addObserver:self
          selector:@selector(windowWillStartLiveResize:)
@@ -515,24 +558,22 @@ void UpdateView(CefWindowHandle handle,
           superview];
   browserRect.y = contentRect.height - browserRect.height - browserRect.y;
 
-  // Only update the view if nobody is currently resizing the main window.
-  // Otherwise the CefBrowser part may start flickering because there's a
-  // significant delay between the native window resize event and the java
-  // resize event
-  if (![browser isLiveResizing]) {
-    NSString* contentStr = [[NSString alloc]
-        initWithFormat:@"{{%d,%d},{%d,%d}", contentRect.x, contentRect.y,
-                       contentRect.width, contentRect.height];
-    NSString* browserStr = [[NSString alloc]
-        initWithFormat:@"{{%d,%d},{%d,%d}", browserRect.x, browserRect.y,
-                       browserRect.width, browserRect.height];
-    NSDictionary* dict = [[NSDictionary alloc]
-        initWithObjectsAndKeys:contentStr, @"content", browserStr, @"browser",
-                               nil];
-    [browser performSelectorOnMainThread:@selector(updateView:)
-                              withObject:dict
-                           waitUntilDone:NO];
-  }
+  NSString* contentStr = [[NSString alloc]
+      initWithFormat:@"{{%d,%d},{%d,%d}", contentRect.x, contentRect.y,
+                     contentRect.width, contentRect.height];
+  NSString* browserStr = [[NSString alloc]
+      initWithFormat:@"{{%d,%d},{%d,%d}", browserRect.x, browserRect.y,
+                     browserRect.width, browserRect.height];
+  NSDictionary* dict =
+      [[NSDictionary alloc] initWithObjectsAndKeys:contentStr, @"content",
+                                                   browserStr, @"browser", nil];
+  // Apply Java bounds updates while AppKit is tracking a live resize.
+  [browser
+      performSelector:@selector(updateView:)
+             onThread:[NSThread mainThread]
+           withObject:dict
+        waitUntilDone:NO
+                modes:@[ NSDefaultRunLoopMode, NSEventTrackingRunLoopMode ]];
 }
 
 }  // namespace util_mac
