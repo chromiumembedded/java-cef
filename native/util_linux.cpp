@@ -83,6 +83,44 @@ void SetParentSync(CefWindowHandle browserHandle,
   std::move(callback).Run();
 }
 
+void ClearBrowserFocus(CefWindowHandle browserHandle) {
+  if (browserHandle == kNullWindowHandle)
+    return;
+  ::Display* xdisplay = (::Display*)TempWindow::GetDisplay();
+  ::Window focused = None;
+  int revert_to = RevertToParent;
+  XGetInputFocus(xdisplay, &focused, &revert_to);
+
+  // Find whether |focused| is inside the browser and the browser's parent.
+  ::Window parent = None;
+  for (::Window current = focused; current != None && current != PointerRoot;) {
+    ::Window root = None, current_parent = None;
+    ::Window* children = nullptr;
+    unsigned int count = 0;
+    if (!XQueryTree(xdisplay, current, &root, &current_parent, &children,
+                    &count)) {
+      break;
+    }
+    if (children)
+      XFree(children);
+    if (current == browserHandle) {
+      parent = current_parent;
+      break;
+    }
+    if (current == root)
+      break;
+    current = current_parent;
+  }
+
+  // CEF ignores SetFocus(false) for windowed browsers. If this browser owns X
+  // focus, give it back to the AWT parent so AWT receives keyboard input.
+  if (parent == None)
+    return;
+  XSetInputFocus(xdisplay, parent, RevertToParent, CurrentTime);
+
+  XFlush(xdisplay);
+}
+
 void SetWindowBounds(CefWindowHandle browserHandle,
                      const CefRect& contentRect) {
   X_XMoveResizeWindow(browserHandle, contentRect.x, contentRect.y,

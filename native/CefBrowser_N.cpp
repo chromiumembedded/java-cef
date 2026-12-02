@@ -29,7 +29,11 @@
 #include "window_handler.h"
 
 #if defined(OS_LINUX)
+#include <map>
 #include <memory>
+#include <mutex>
+
+#include "util.h"
 #endif
 
 #if defined(OS_MACOSX)
@@ -42,6 +46,21 @@
 #endif
 
 namespace {
+
+#if defined(OS_LINUX)
+std::mutex g_focus_generation_lock;
+std::map<int, unsigned> g_focus_generations;
+
+unsigned NextFocusGeneration(int browser_id) {
+  std::lock_guard<std::mutex> lock(g_focus_generation_lock);
+  return ++g_focus_generations[browser_id];
+}
+
+bool IsLatestFocusGeneration(int browser_id, unsigned generation) {
+  std::lock_guard<std::mutex> lock(g_focus_generation_lock);
+  return g_focus_generations[browser_id] == generation;
+}
+#endif
 
 int GetCefModifiers(JNIEnv* env, jclass cls, int modifiers) {
   JNI_STATIC_DEFINE_INT_RV(env, cls, ALT_DOWN_MASK, 0);
@@ -709,6 +728,75 @@ Java_org_cef_browser_CefBrowser_1N_N_1SetFocus(JNIEnv* env,
                                                jobject obj,
                                                jboolean enable) {
   CefRefPtr<CefBrowser> browser = JNI_GET_BROWSER_OR_RETURN(env, obj);
+#if defined(OS_WIN)
+  if (enable == JNI_FALSE && !browser->GetHost()->IsWindowRenderingDisabled()) {
+    auto clear_focus = base::BindOnce(
+        [](CefRefPtr<CefBrowser> browser) {
+          // CEF's windowed Windows delegate ignores SetFocus(false). Release
+          // native focus only if this browser still owns it, so a delayed blur
+          // cannot clear another browser's focus.
+          const HWND window = browser->GetHost()->GetWindowHandle();
+          const HWND focused = ::GetFocus();
+          if (window && focused &&
+              (window == focused || ::IsChild(window, focused))) {
+            ::SetFocus(nullptr);
+          }
+        },
+        browser);
+    if (CefCurrentlyOn(TID_UI)) {
+      std::move(clear_focus).Run();
+    } else {
+      CefPostTask(TID_UI, std::move(clear_focus));
+    }
+    return;
+  }
+#endif
+#if defined(OS_LINUX)
+  if (!browser->GetHost()->IsWindowRenderingDisabled()) {
+    // AWT can request focus and blur in one message loop pass. CEF's X focus
+    // request is not flushed until the pass ends, so a blur applied
+    // immediately would be overtaken by it. Apply only the latest request.
+    const unsigned generation = NextFocusGeneration(browser->GetIdentifier());
+    CefPostTask(TID_UI, base::BindOnce(
+                            [](CefRefPtr<CefBrowser> browser, bool enable,
+                               unsigned generation) {
+                              if (!IsLatestFocusGeneration(
+                                      browser->GetIdentifier(), generation)) {
+                                return;
+                              }
+                              if (enable) {
+                                browser->GetHost()->SetFocus(true);
+                              } else {
+                                // CEF's windowed Linux delegate ignores
+                                // SetFocus(false).
+                                util::ClearBrowserFocus(
+                                    browser->GetHost()->GetWindowHandle());
+                              }
+                            },
+                            browser, enable != JNI_FALSE, generation));
+    return;
+  }
+#endif
+#if defined(OS_MACOSX)
+  if (enable == JNI_FALSE && !browser->GetHost()->IsWindowRenderingDisabled()) {
+    auto clear_focus = base::BindOnce(
+        [](CefRefPtr<CefBrowser> browser) {
+          // CEF deactivates the view without relinquishing AppKit first
+          // responder, so native keys can still reach it after Swing takes
+          // focus. Do both together, ordered with other browser UI focus
+          // requests.
+          browser->GetHost()->SetFocus(false);
+          util_mac::ClearBrowserFocus(browser->GetHost()->GetWindowHandle());
+        },
+        browser);
+    if (CefCurrentlyOn(TID_UI)) {
+      std::move(clear_focus).Run();
+    } else {
+      CefPostTask(TID_UI, std::move(clear_focus));
+    }
+    return;
+  }
+#endif
   browser->GetHost()->SetFocus(enable != JNI_FALSE);
 }
 

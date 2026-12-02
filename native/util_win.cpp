@@ -261,7 +261,10 @@ LRESULT CALLBACK MouseProc(int nCode, WPARAM wParam, LPARAM lParam) {
 }
 
 void AddCefBrowser(CefRefPtr<CefBrowser> browser) {
-  if (!browser.get())
+  // OSR input is dispatched by Java. Its parent HWND may belong to an AWT
+  // thread, so using it to install the shared native mouse hook would prevent
+  // subsequent windowed browsers from forwarding their mouse events.
+  if (!browser.get() || browser->GetHost()->IsWindowRenderingDisabled())
     return;
   CefWindowHandle browserHandle = browser->GetHost()->GetWindowHandle();
   if (!browserHandle)

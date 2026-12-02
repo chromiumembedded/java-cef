@@ -10,6 +10,7 @@ import org.cef.OS;
 import org.cef.handler.CefWindowHandler;
 import org.cef.handler.CefWindowHandlerAdapter;
 
+import java.awt.AWTEvent;
 import java.awt.BorderLayout;
 import java.awt.Canvas;
 import java.awt.Component;
@@ -22,6 +23,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.Window;
+import java.awt.event.AWTEventListener;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusEvent;
@@ -29,6 +31,7 @@ import java.awt.event.FocusListener;
 import java.awt.event.HierarchyBoundsListener;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.HierarchyListener;
+import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
@@ -54,6 +57,32 @@ class CefBrowserWr extends CefBrowser_N {
     private long window_handle_ = 0;
     private boolean justCreated_ = false;
     private double scaleFactor_ = 1.0;
+    private final AWTEventListener mouseFocusListener_ = event -> {
+        if (event.getID() != MouseEvent.MOUSE_PRESSED || !component_.isFocusOwner()) return;
+        Window window = SwingUtilities.getWindowAncestor(component_);
+        Component source = ((MouseEvent) event).getComponent();
+        if (source == null || window == null
+                || (source != window && SwingUtilities.getWindowAncestor(source) != window)) {
+            return;
+        }
+        // AWT can report the containing Window as the source for a label that
+        // has no mouse listeners. Resolve the actual Swing click target.
+        Point point = SwingUtilities.convertPoint(source, ((MouseEvent) event).getPoint(), window);
+        Component target = SwingUtilities.getDeepestComponentAt(window, point.x, point.y);
+        if (target == null || target.isFocusable()) return;
+        // AppKit can move native focus to AWT without changing Swing's focus
+        // owner when a nonfocusable component is clicked. No focusGained event
+        // follows to restore CEF, so typing would stop. Wait for the target's
+        // mouse handling before repairing focus, so intentional Swing focus
+        // changes win.
+        SwingUtilities.invokeLater(() -> {
+            if (!isClosed() && component_.isShowing() && component_.isFocusOwner()
+                    && SwingUtilities.getWindowAncestor(component_) == window && window.isFocused()
+                    && MenuSelectionManager.defaultManager().getSelectedPath().length == 0) {
+                setFocus(true);
+            }
+        });
+    };
     private Timer delayedUpdate_ = new Timer(100, new ActionListener() {
         @Override
         public void actionPerformed(ActionEvent e) {
@@ -232,6 +261,10 @@ class CefBrowserWr extends CefBrowser_N {
                 super.addNotify();
                 if (removed_) {
                     setParent(getWindowHandle(this), canvas_);
+                    if (OS.isMacintosh() && !isClosed()) {
+                        Toolkit.getDefaultToolkit().addAWTEventListener(
+                                mouseFocusListener_, AWTEvent.MOUSE_EVENT_MASK);
+                    }
                     removed_ = false;
                 }
             }
@@ -239,6 +272,9 @@ class CefBrowserWr extends CefBrowser_N {
             @Override
             public void removeNotify() {
                 if (!removed_) {
+                    if (OS.isMacintosh()) {
+                        Toolkit.getDefaultToolkit().removeAWTEventListener(mouseFocusListener_);
+                    }
                     if (!isClosed()) {
                         setParent(0, null);
                     }
@@ -260,9 +296,22 @@ class CefBrowserWr extends CefBrowser_N {
         // accordingly in panes like JSplitPane.
         component_.setMinimumSize(new Dimension(0, 0));
         component_.setFocusable(true);
+        component_.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent event) {
+                // Native browser clicks can leave AWT's focus owner on a Swing
+                // control. Synchronize it so a later click back to that control
+                // emits the focus change needed to hand native keyboard input
+                // back to Swing. focusGained below updates CEF after AWT changes.
+                if (!isClosed() && component_.isShowing()) component_.requestFocusInWindow();
+            }
+        });
         component_.addFocusListener(new FocusListener() {
             @Override
             public void focusLost(FocusEvent e) {
+                // On Linux, native browser focus deactivates the AWT window.
+                // Keep browser focus for that temporary loss.
+                if (OS.isLinux() && e.isTemporary()) return;
                 setFocus(false);
             }
 
@@ -296,6 +345,15 @@ class CefBrowserWr extends CefBrowser_N {
                 }
             }
         });
+    }
+
+    @Override
+    public synchronized void onBeforeClose() {
+        super.onBeforeClose();
+        if (OS.isMacintosh()) {
+            SwingUtilities.invokeLater(
+                    () -> Toolkit.getDefaultToolkit().removeAWTEventListener(mouseFocusListener_));
+        }
     }
 
     @Override

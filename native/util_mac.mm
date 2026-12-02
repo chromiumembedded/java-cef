@@ -555,6 +555,29 @@ void SetVisibility(CefWindowHandle handle, bool isVisible) {
                                     waitUntilDone:NO];
 }
 
+void ClearBrowserFocus(CefWindowHandle handle) {
+  ASSERT([NSThread isMainThread]);
+  g_browsers_lock_.Lock();
+  bool browser_exists = g_browsers_.count(handle) > 0;
+  g_browsers_lock_.Unlock();
+  if (!browser_exists)
+    return;
+
+  NSView* view = CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(handle);
+  // Native popups do not have an AWT parent to receive focus.
+  if (![[view superview] isKindOfClass:[CefBrowserContentView class]])
+    return;
+  NSWindow* window = [view window];
+  NSView* content_view = [window contentView];
+  NSResponder* responder = [window firstResponder];
+  // A delayed blur must not replace a responder now owned by another browser.
+  if (content_view && [view isDescendantOf:content_view] &&
+      [responder isKindOfClass:[NSView class]] &&
+      [(NSView*)responder isDescendantOf:view]) {
+    [window makeFirstResponder:content_view];
+  }
+}
+
 void UpdateView(CefWindowHandle handle,
                 CefRect contentRect,
                 CefRect browserRect) {

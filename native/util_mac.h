@@ -42,6 +42,10 @@ void CefDoMessageLoopWorkOnMainThread();
 
 void SetVisibility(CefWindowHandle handle, bool isVisible);
 
+// Return first-responder ownership to AWT if this embedded browser still has
+// it. Must be called on the browser UI thread.
+void ClearBrowserFocus(CefWindowHandle handle);
+
 void UpdateView(CefWindowHandle handle,
                 CefRect contentRect,
                 CefRect browserRect);

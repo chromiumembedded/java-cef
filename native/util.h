@@ -117,6 +117,10 @@ void SetParentSync(CefWindowHandle browserHandle,
                    CefWindowHandle parentHandle,
                    CriticalWait* waitCond,
                    base::OnceClosure callback);
+
+// Move X input focus from |browserHandle| to its parent window if the browser
+// window or one of its descendants owns focus.
+void ClearBrowserFocus(CefWindowHandle browserHandle);
 #endif
 
 // Set the window bounds for |browserHandle|.

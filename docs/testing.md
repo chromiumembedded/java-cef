@@ -33,6 +33,17 @@ For CEF version changes, also follow the
   [target platform names](branches_and_building.md#building). The runners select
   `tests.junittests` and accept extra JUnit console arguments. See below for macOS.
 
+The Windows runner uses separate JVMs for the OSR-enabled suite and tests tagged
+`windowed-input`. The latter disable OSR support to select the existing windowed
+message loop required for native input. Extra JUnit filters apply to both runs.
+With `--reports-dir`, XML reports go into `osr` and `windowed` subdirectories.
+
+When running real-input focus and activation tests through Windows Remote
+Desktop, keep the local mouse cursor outside the RDP window's desktop area
+until the tests finish. Keep the session connected. RDP cursor updates can
+override `Robot.mouseMove()`, sending clicks and keyboard input to another
+window and causing misleading focus failures.
+
 ### macOS JUnit runner
 
 Build the selected configuration first. With Python 3 and an active macOS

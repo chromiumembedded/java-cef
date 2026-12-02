@@ -93,6 +93,9 @@ public class CefClient extends CefClientHandler
             if (focusedBrowser_ != null) {
                 Component browserUI = focusedBrowser_.getUIComponent();
                 Object oldUI = evt.getOldValue();
+                // On Linux, native browser focus deactivates the AWT window and
+                // clears its focus owner. Keep browser focus in that case.
+                if (OS.isLinux() && evt.getNewValue() == null) return;
                 if (isPartOf(oldUI, browserUI)) {
                     focusedBrowser_.setFocus(false);
                     focusedBrowser_ = null;
