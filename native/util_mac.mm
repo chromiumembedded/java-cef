@@ -30,6 +30,18 @@
 
 namespace {
 
+bool IsMouseEventOverView(NSEvent* event, NSView* view) {
+  NSWindow* window = [event window];
+  if (!window || window != [view window])
+    return false;
+
+  const NSPoint point = [view convertPoint:[event locationInWindow]
+                                  fromView:nil];
+  // Constrain the local hit test to both the view bounds and ancestor clipping.
+  const NSRect hit_rect = NSIntersectionRect([view bounds], [view visibleRect]);
+  return [view mouse:point inRect:hit_rect];
+}
+
 static std::set<CefWindowHandle> g_browsers_;
 static CriticalLock g_browsers_lock_;
 id g_mouse_monitor_ = nil;
@@ -125,8 +137,6 @@ bool g_handling_send_event = false;
                                      // Get corresponding CefWindowHandle of
                                      // Java-Canvas
                                      NSView* browser = nullptr;
-                                     NSPoint absPos = [evt locationInWindow];
-                                     NSWindow* evtWin = [evt window];
                                      g_browsers_lock_.Lock();
                                      if (g_browsers_.empty()) {
                                        g_browsers_lock_.Unlock();
@@ -142,11 +152,7 @@ bool g_handling_send_event = false;
                                        NSView* wh =
                                            CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(
                                                *it);
-                                       NSPoint relPos = [wh convertPoint:absPos
-                                                                fromView:nil];
-                                       if (evtWin == [wh window] &&
-                                           [wh mouse:relPos
-                                               inRect:[wh frame]]) {
+                                       if (IsMouseEventOverView(evt, wh)) {
                                          browser = wh;
                                          break;
                                        }
