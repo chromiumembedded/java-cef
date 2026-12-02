@@ -114,6 +114,11 @@ CefSettings GetJNISettings(JNIEnv* env, jobject obj) {
     CefString(&settings.user_agent_product) = tmp;
     tmp.clear();
   }
+  if (GetJNIFieldString(env, cls, obj, "accept_language_list", &tmp) &&
+      !tmp.empty()) {
+    CefString(&settings.accept_language_list) = tmp;
+    tmp.clear();
+  }
   if (GetJNIFieldString(env, cls, obj, "locale", &tmp) && !tmp.empty()) {
     CefString(&settings.locale) = tmp;
     tmp.clear();

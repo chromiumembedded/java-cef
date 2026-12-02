@@ -163,6 +163,13 @@ public class CefSettings {
     public String user_agent_product = null;
 
     /**
+     * Comma-delimited ordered language codes without whitespace, used for the
+     * Accept-Language header and navigator.language. Individual request contexts
+     * can override this value. Null or empty uses CEF defaults.
+     */
+    public String accept_language_list = null;
+
+    /**
      * The locale string that will be passed to Blink. If empty the default
      * locale of "en-US" will be used. This value is ignored on Linux where locale
      * is determined using environment variable parsing with the precedence order:
@@ -280,6 +287,7 @@ public class CefSettings {
         tmp.persist_session_cookies = persist_session_cookies;
         tmp.user_agent = user_agent;
         tmp.user_agent_product = user_agent_product;
+        tmp.accept_language_list = accept_language_list;
         tmp.locale = locale;
         tmp.log_file = log_file;
         tmp.log_severity = log_severity;
