@@ -4,12 +4,37 @@ know about. To build JCEF itself, see
 
 **Contents**
 
+- [Embedding in Swing](#embedding-in-swing)
 - [Chromium command-line defaults](#chromium-command-line-defaults)
   - [Overriding defaults](#overriding-defaults)
   - [Linux: X11 backend](#linux-x11-backend)
   - [macOS: occlusion detection](#macos-occlusion-detection)
 
 ---
+
+# Embedding in Swing
+
+Call `CefApp.startup(args)` before initializing AWT/Swing. Configure CEF and
+create its first client before constructing Swing windows, so native startup
+does not wait on a window's accessibility work. Construct and update Swing
+components on the event dispatch thread (EDT); CEF callbacks may require an
+explicit `SwingUtilities.invokeLater` before updating the UI. See the
+[simple sample](../java/tests/simple/MainFrame.java) for startup and shutdown.
+
+For dynamic insertion into an existing `JPanel` with a `BorderLayout`, use an
+already initialized `client` and update the panel on the EDT:
+
+```java
+SwingUtilities.invokeLater(() -> {
+    CefBrowser browser = client.createBrowser(initialUrl, false, false);
+    panel.add(browser.getUIComponent(), BorderLayout.CENTER);
+    panel.revalidate();
+    panel.repaint();
+});
+```
+
+Browser creation is asynchronous. Supply the initial URL at creation or wait
+for `onAfterCreated` before calling methods that require the native browser.
 
 # Chromium command-line defaults
 
