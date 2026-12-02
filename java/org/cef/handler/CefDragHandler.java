@@ -5,7 +5,9 @@
 package org.cef.handler;
 
 import org.cef.browser.CefBrowser;
+import org.cef.browser.CefFrame;
 import org.cef.callback.CefDragData;
+import org.cef.misc.CefDraggableRegion;
 
 /**
  * Implement this interface to handle events related to dragging. The methods of
@@ -36,4 +38,13 @@ public interface CefDragHandler {
      * @return False for default drag handling behavior or true to cancel the drag event.
      */
     public boolean onDragEnter(CefBrowser browser, CefDragData dragData, int mask);
+
+    /**
+     * Called on the browser UI thread when CSS draggable regions change. The
+     * ordered copied regions include non-draggable exclusions; an empty array
+     * clears all regions. Region values can be retained, but frame is valid only
+     * during this callback. Applications implement their own window hit testing.
+     */
+    public default void onDraggableRegionsChanged(
+            CefBrowser browser, CefFrame frame, CefDraggableRegion[] regions) {}
 }

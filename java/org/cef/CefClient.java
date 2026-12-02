@@ -37,6 +37,7 @@ import org.cef.handler.CefResourceRequestHandler;
 import org.cef.handler.CefScreenInfo;
 import org.cef.handler.CefWindowHandler;
 import org.cef.misc.BoolRef;
+import org.cef.misc.CefDraggableRegion;
 import org.cef.misc.CefPrintSettings;
 import org.cef.misc.StringRef;
 import org.cef.network.CefRequest;
@@ -404,6 +405,13 @@ public class CefClient extends CefClientHandler
         if (dragHandler_ != null && browser != null)
             return dragHandler_.onDragEnter(browser, dragData, mask);
         return false;
+    }
+
+    @Override
+    public void onDraggableRegionsChanged(
+            CefBrowser browser, CefFrame frame, CefDraggableRegion[] regions) {
+        if (dragHandler_ != null && browser != null)
+            dragHandler_.onDraggableRegionsChanged(browser, frame, regions);
     }
 
     // CefFocusHandler
