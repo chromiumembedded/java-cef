@@ -69,4 +69,14 @@ public interface CefDisplayHandler {
      * @return true if the cursor change was handled.
      */
     public boolean onCursorChange(CefBrowser browser, int cursorType);
+
+    /**
+     * Handle cursor changes with owned custom pixels, or null for a predefined
+     * cursor. cursorType retains the existing AWT cursor mapping. The default
+     * delegates to the original callback, preserving existing implementations.
+     */
+    public default boolean onCursorChange(
+            CefBrowser browser, int cursorType, CefCursorInfo customCursorInfo) {
+        return onCursorChange(browser, cursorType);
+    }
 }

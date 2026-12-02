@@ -4,6 +4,10 @@
 
 #include "display_handler.h"
 
+#include <cmath>
+#include <cstdint>
+#include <limits>
+
 #include "jni_util.h"
 
 namespace {
@@ -193,7 +197,6 @@ bool DisplayHandler::OnConsoleMessage(CefRefPtr<CefBrowser> browser,
   return (jreturn != JNI_FALSE);
 }
 
-// TODO(JCEF): Expose all parameters.
 bool DisplayHandler::OnCursorChange(CefRefPtr<CefBrowser> browser,
                                     CefCursorHandle cursor,
                                     cef_cursor_type_t type,
@@ -204,11 +207,37 @@ bool DisplayHandler::OnCursorChange(CefRefPtr<CefBrowser> browser,
 
   ScopedJNIBrowser jbrowser(env, browser);
   const int cursorId = GetCursorId(type);
+  ScopedJNIObjectResult jinfo(env);
+  const auto& info = custom_cursor_info;
+  if (type == CT_CUSTOM && info.buffer && info.size.width > 0 &&
+      info.size.height > 0 && std::isfinite(info.image_scale_factor) &&
+      info.image_scale_factor > 0 && info.hotspot.x >= 0 &&
+      info.hotspot.x < info.size.width && info.hotspot.y >= 0 &&
+      info.hotspot.y < info.size.height) {
+    const uint64_t pixels =
+        static_cast<uint64_t>(info.size.width) * info.size.height;
+    if (pixels <=
+        static_cast<uint64_t>(std::numeric_limits<jsize>::max()) / 4) {
+      const jsize length = static_cast<jsize>(pixels * 4);
+      ScopedJNIObjectLocal bytes(env, env->NewByteArray(length));
+      if (!bytes)
+        return false;
+      env->SetByteArrayRegion(static_cast<jbyteArray>(bytes.get()), 0, length,
+                              static_cast<const jbyte*>(info.buffer));
+      jinfo =
+          NewJNIObject(env, "org/cef/handler/CefCursorInfo", "(IIIIF[B)V",
+                       info.size.width, info.size.height, info.hotspot.x,
+                       info.hotspot.y, info.image_scale_factor, bytes.get());
+      if (!jinfo)
+        return false;
+    }
+  }
   jboolean jreturn = JNI_FALSE;
 
-  JNI_CALL_METHOD(env, handle_, "onCursorChange",
-                  "(Lorg/cef/browser/CefBrowser;I)Z", Boolean, jreturn,
-                  jbrowser.get(), cursorId);
+  JNI_CALL_METHOD(
+      env, handle_, "onCursorChange",
+      "(Lorg/cef/browser/CefBrowser;ILorg/cef/handler/CefCursorInfo;)Z",
+      Boolean, jreturn, jbrowser.get(), cursorId, jinfo.get());
 
   return (jreturn != JNI_FALSE);
 }

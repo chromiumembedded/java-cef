@@ -20,6 +20,7 @@ import org.cef.callback.CefPrintJobCallback;
 import org.cef.handler.CefAcceleratedPaintInfo;
 import org.cef.handler.CefClientHandler;
 import org.cef.handler.CefContextMenuHandler;
+import org.cef.handler.CefCursorInfo;
 import org.cef.handler.CefDialogHandler;
 import org.cef.handler.CefDisplayHandler;
 import org.cef.handler.CefDownloadHandler;
@@ -361,6 +362,17 @@ public class CefClient extends CefClientHandler
         }
 
         return false;
+    }
+
+    @Override
+    public boolean onCursorChange(
+            CefBrowser browser, int cursorType, CefCursorInfo customCursorInfo) {
+        if (browser == null) return false;
+        if (displayHandler_ != null
+                && displayHandler_.onCursorChange(browser, cursorType, customCursorInfo))
+            return true;
+        CefRenderHandler handler = browser.getRenderHandler();
+        return handler != null && handler.onCursorChange(browser, cursorType, customCursorInfo);
     }
 
     // CefDownloadHandler

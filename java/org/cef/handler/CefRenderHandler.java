@@ -133,6 +133,12 @@ public interface CefRenderHandler {
      */
     public boolean onCursorChange(CefBrowser browser, int cursorType);
 
+    /** Handles copied custom cursor data; null retains the predefined cursor path. */
+    public default boolean onCursorChange(
+            CefBrowser browser, int cursorType, CefCursorInfo customCursorInfo) {
+        return onCursorChange(browser, cursorType);
+    }
+
     /**
      * Called when the user starts dragging content in the web view. Contextual
      * information about the dragged content is supplied by dragData.
