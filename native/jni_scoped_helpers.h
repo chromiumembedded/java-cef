@@ -636,8 +636,10 @@ class ScopedJNIObject : public ScopedJNIBase<jobject> {
 
   // Invalidate the Java object on destruction.
   void SetTemporary() {
-    DCHECK(created_handle_);
-    temporary_ = true;
+    // There is nothing to invalidate if no Java object was created for a null
+    // CEF object (for example, the frame of a browser-independent request).
+    if (created_handle_)
+      temporary_ = true;
   }
 
   // Get an existing native CEF object.
