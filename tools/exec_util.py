@@ -15,22 +15,20 @@ def exec_cmd(cmd, path, input_string=None):
   parts = cmd.split()
   try:
     if input_string is None:
-      process = Popen(
-          parts,
-          cwd=path,
-          stdout=PIPE,
-          stderr=PIPE,
-          shell=(sys.platform == 'win32'))
+      process = Popen(parts,
+                      cwd=path,
+                      stdout=PIPE,
+                      stderr=PIPE,
+                      shell=(sys.platform == 'win32'))
       out, err = process.communicate()
       ret = process.returncode
     else:
-      process = Popen(
-          parts,
-          cwd=path,
-          stdin=PIPE,
-          stdout=PIPE,
-          stderr=PIPE,
-          shell=(sys.platform == 'win32'))
+      process = Popen(parts,
+                      cwd=path,
+                      stdin=PIPE,
+                      stdout=PIPE,
+                      stderr=PIPE,
+                      shell=(sys.platform == 'win32'))
       out, err = process.communicate(input=input_string)
       ret = process.returncode
   except IOError as e:

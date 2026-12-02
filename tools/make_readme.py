@@ -75,22 +75,19 @@ This utility builds the JCEF README.txt for the distribution.
 """
 
 parser = OptionParser(description=disc)
-parser.add_option(
-    '--output-dir',
-    dest='outputdir',
-    metavar='DIR',
-    help='output directory [required]')
-parser.add_option(
-    '--platform',
-    dest='platform',
-    help='target platform for distribution [required]')
-parser.add_option(
-    '-q',
-    '--quiet',
-    action='store_true',
-    dest='quiet',
-    default=False,
-    help='do not output detailed status information')
+parser.add_option('--output-dir',
+                  dest='outputdir',
+                  metavar='DIR',
+                  help='output directory [required]')
+parser.add_option('--platform',
+                  dest='platform',
+                  help='target platform for distribution [required]')
+parser.add_option('-q',
+                  '--quiet',
+                  action='store_true',
+                  dest='quiet',
+                  default=False,
+                  help='do not output detailed status information')
 (options, args) = parser.parse_args()
 
 # the outputdir option is required

@@ -26,11 +26,10 @@ ROOT = Path(__file__).resolve().parent.parent
 class CMakePlatformTest(unittest.TestCase):
 
   def check_target(self, system, processor, bits, expected=None, **variables):
-    variables.update(
-        CMAKE_SYSTEM_NAME=system,
-        CMAKE_SYSTEM_PROCESSOR=processor,
-        CMAKE_HOST_SYSTEM_PROCESSOR='x86_64',
-        CMAKE_SIZEOF_VOID_P=str(bits))
+    variables.update(CMAKE_SYSTEM_NAME=system,
+                     CMAKE_SYSTEM_PROCESSOR=processor,
+                     CMAKE_HOST_SYSTEM_PROCESSOR='x86_64',
+                     CMAKE_SIZEOF_VOID_P=str(bits))
     commands = ['set(%s "%s")' % item for item in variables.items()]
     commands.append('include("%s")' %
                     (ROOT / 'cmake/JcefPlatform.cmake').as_posix())
@@ -45,11 +44,10 @@ class CMakePlatformTest(unittest.TestCase):
     with tempfile.TemporaryDirectory() as directory:
       script = Path(directory) / 'check.cmake'
       script.write_text('\n'.join(commands))
-      result = subprocess.run(
-          ['cmake', '-P', str(script)],
-          stdout=subprocess.PIPE,
-          stderr=subprocess.PIPE,
-          universal_newlines=True)
+      result = subprocess.run(['cmake', '-P', str(script)],
+                              stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE,
+                              universal_newlines=True)
     if expected:
       self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
     else:
@@ -72,33 +70,32 @@ class CMakePlatformTest(unittest.TestCase):
         self.check_target(*case)
 
   def test_target_overrides_host(self):
-    self.check_target(
-        'Windows',
-        'AMD64',
-        8,
-        'arm64/windowsarm64',
-        CMAKE_CXX_COMPILER_ARCHITECTURE_ID='ARM64')
-    self.check_target(
-        'Windows',
-        'ARM64',
-        8,
-        'x86_64/windows64',
-        CMAKE_CXX_COMPILER_ARCHITECTURE_ID='x64')
-    self.check_target(
-        'Windows',
-        'AMD64',
-        8,
-        'arm64/windowsarm64',
-        CMAKE_GENERATOR_PLATFORM='ARM64')
-    self.check_target(
-        'Linux', 'x86_64', 8, 'arm64/linuxarm64', PROJECT_ARCH='arm64')
+    self.check_target('Windows',
+                      'AMD64',
+                      8,
+                      'arm64/windowsarm64',
+                      CMAKE_CXX_COMPILER_ARCHITECTURE_ID='ARM64')
+    self.check_target('Windows',
+                      'ARM64',
+                      8,
+                      'x86_64/windows64',
+                      CMAKE_CXX_COMPILER_ARCHITECTURE_ID='x64')
+    self.check_target('Windows',
+                      'AMD64',
+                      8,
+                      'arm64/windowsarm64',
+                      CMAKE_GENERATOR_PLATFORM='ARM64')
+    self.check_target('Linux',
+                      'x86_64',
+                      8,
+                      'arm64/linuxarm64',
+                      PROJECT_ARCH='arm64')
     self.check_target('Linux', 'aarch64', 4, 'arm/linuxarm')
-    self.check_target(
-        'Darwin',
-        'arm64',
-        8,
-        'x86_64/macosx64',
-        CMAKE_OSX_ARCHITECTURES='x86_64')
+    self.check_target('Darwin',
+                      'arm64',
+                      8,
+                      'x86_64/macosx64',
+                      CMAKE_OSX_ARCHITECTURES='x86_64')
 
   def test_unsupported_targets(self):
     self.check_target('Linux', 'i686', 4)
@@ -106,8 +103,10 @@ class CMakePlatformTest(unittest.TestCase):
     self.check_target('Linux', 'riscv64', 8)
     self.check_target('Windows', 'armv7l', 4)
     self.check_target('Linux', 'aarch64', 8, PROJECT_ARCH='arm')
-    self.check_target(
-        'Darwin', 'arm64', 8, CMAKE_OSX_ARCHITECTURES='arm64;x86_64')
+    self.check_target('Darwin',
+                      'arm64',
+                      8,
+                      CMAKE_OSX_ARCHITECTURES='arm64;x86_64')
 
 
 class DistributionPlatformTest(unittest.TestCase):
@@ -144,14 +143,13 @@ class DistributionPlatformTest(unittest.TestCase):
     }
 
     def read_cef_version(path, values):
-      values.update(
-          CEF_MAJOR='158',
-          CEF_MINOR='0',
-          CEF_PATCH='6',
-          CEF_VER='158.0.6+gtest+chromium-158.0.0.0',
-          CEF_URL='https://example.com/cef',
-          CHROMIUM_VER='158.0.0.0',
-          CHROMIUM_URL='https://example.com/chromium')
+      values.update(CEF_MAJOR='158',
+                    CEF_MINOR='0',
+                    CEF_PATCH='6',
+                    CEF_VER='158.0.6+gtest+chromium-158.0.0.0',
+                    CEF_URL='https://example.com/cef',
+                    CHROMIUM_VER='158.0.0.0',
+                    CHROMIUM_URL='https://example.com/chromium')
 
     for platform, native in expected.items():
       with self.subTest(
@@ -175,8 +173,8 @@ class DistributionPlatformTest(unittest.TestCase):
             mock.patch.object(git_util, 'get_commit_number', return_value='1'), \
             mock.patch.object(git_util, 'get_hash', return_value='abcdef0'), \
             mock.patch.object(git_util, 'get_url', return_value='https://example.com/jcef'):
-          runpy.run_path(
-              str(ROOT / 'tools/make_readme.py'), run_name='__main__')
+          runpy.run_path(str(ROOT / 'tools/make_readme.py'),
+                         run_name='__main__')
         readme = (Path(directory) / 'README.txt').read_text()
         bits = distrib_util.get_platform_config(platform)[2]
         self.assertIn('Install a ' + bits + '-bit Java runtime', readme)

@@ -68,8 +68,8 @@ def prepare_bundle(root, output, source):
   # Use the same launcher input as build.xml. Copying the signed executable
   # from the built app would invalidate its signature when Info.plist changes.
   launcher = contents / 'MacOS' / info['CFBundleExecutable']
-  with zipfile.ZipFile(
-      root / 'third_party/appbundler/appbundler-1.0.jar') as jar:
+  with zipfile.ZipFile(root /
+                       'third_party/appbundler/appbundler-1.0.jar') as jar:
     write_if_changed(launcher,
                      jar.read('com/oracle/appbundler/JavaAppLauncher'))
   launcher.chmod(0o755)
@@ -77,8 +77,7 @@ def prepare_bundle(root, output, source):
   if (source / 'Resources').is_dir():
     artifacts['Resources'] = source / 'Resources'
   artifacts.update(
-      {'Java/' + item.name: item
-       for item in (source / 'Java').iterdir()})
+      {'Java/' + item.name: item for item in (source / 'Java').iterdir()})
   for old in (contents / 'Java').iterdir():
     if 'Java/' + old.name not in artifacts:
       old.unlink()
@@ -95,10 +94,9 @@ def prepare_bundle(root, output, source):
 def main():
   parser = argparse.ArgumentParser(description='Run JCEF JUnit tests on macOS.')
   parser.add_argument('config', choices=['Debug', 'Release'])
-  parser.add_argument(
-      'arguments',
-      nargs=argparse.REMAINDER,
-      help='Additional JUnit console arguments')
+  parser.add_argument('arguments',
+                      nargs=argparse.REMAINDER,
+                      help='Additional JUnit console arguments')
   options = parser.parse_args()
   if sys.platform != 'darwin':
     parser.error('This runner requires macOS and an active desktop session.')

@@ -28,22 +28,19 @@ This utility creates the version header file.
 """
 
 parser = OptionParser(description=disc)
-parser.add_option(
-    '--header',
-    dest='header',
-    metavar='FILE',
-    help='output version header file [required]')
-parser.add_option(
-    '--cef-path',
-    dest='cefpath',
-    help='path to the CEF binary distribution [required]')
-parser.add_option(
-    '-q',
-    '--quiet',
-    action='store_true',
-    dest='quiet',
-    default=False,
-    help='do not output detailed status information')
+parser.add_option('--header',
+                  dest='header',
+                  metavar='FILE',
+                  help='output version header file [required]')
+parser.add_option('--cef-path',
+                  dest='cefpath',
+                  help='path to the CEF binary distribution [required]')
+parser.add_option('-q',
+                  '--quiet',
+                  action='store_true',
+                  dest='quiet',
+                  default=False,
+                  help='do not output detailed status information')
 (options, args) = parser.parse_args()
 
 # the header option is required
