@@ -38,6 +38,8 @@ public class BrowserFrame extends JFrame {
         //      browsers CEF calls CefLifeSpanHandler.doClose() which calls
         //      CefBrowser.doClose() again which returns false (allowing the close).
         //   7. CEF calls CefLifeSpanHandler.onBeforeClose and the browser is destroyed.
+        //      The frame is hidden in step 5 and disposed here so that AWT does
+        //      not exit the JVM before CEF finishes closing the browser.
         //
         // On macOS pressing Cmd+Q results in a call to CefApp.handleBeforeTerminate
         // which calls CefBrowser.close(true) for each existing browser. CEF then calls
@@ -74,9 +76,11 @@ public class BrowserFrame extends JFrame {
                     isClosed_ = true;
                 }
                 if (isClosed) {
-                    // Dispose after the 2nd call to this method.
-                    System.out.println("BrowserFrame.windowClosing Frame.dispose");
-                    dispose();
+                    // Hide after the 2nd call to this method. Disposing here would
+                    // remove the last displayable window and let AWT exit the JVM
+                    // before CEF calls onBeforeClose and shuts down.
+                    System.out.println("BrowserFrame.windowClosing Frame.setVisible(false)");
+                    setVisible(false);
                 }
             }
         });
@@ -114,6 +118,12 @@ public class BrowserFrame extends JFrame {
             @Override
             public void onBeforeClose(CefBrowser browser) {
                 System.out.println("BrowserFrame.onBeforeClose id=" + browser.getIdentifier());
+                if (isClosed_) {
+                    SwingUtilities.invokeLater(() -> {
+                        System.out.println("BrowserFrame.onBeforeClose Frame.dispose");
+                        dispose();
+                    });
+                }
                 if (--browserCount_ == 0) {
                     System.out.println("BrowserFrame.onBeforeClose CefApp.dispose");
                     CefApp.getInstance().dispose();
