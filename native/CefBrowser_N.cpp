@@ -1753,7 +1753,35 @@ Java_org_cef_browser_CefBrowser_1N_N_1SendKeyEvent(JNIEnv* env,
   JNI_STATIC_DEFINE_INT(env, cls, VK_UP);
 
 #if defined(OS_LINUX)
-  if (key_code == JNI_STATIC(VK_BACK_SPACE))
+  JNI_STATIC_DEFINE_INT(env, cls, VK_SHIFT);
+  JNI_STATIC_DEFINE_INT(env, cls, VK_CONTROL);
+  JNI_STATIC_DEFINE_INT(env, cls, VK_ALT);
+  JNI_STATIC_DEFINE_INT(env, cls, VK_META);
+  JNI_STATIC_DEFINE_INT(env, cls, VK_ALT_GRAPH);
+  JNI_STATIC_DEFINE_INT(env, cls, VK_WINDOWS);
+  JNI_STATIC_DEFINE_INT(env, cls, KEY_LOCATION_RIGHT);
+  int key_location = 0;
+  if (!CallJNIMethodI_V(env, cls, key_event, "getKeyLocation", &key_location))
+    return;
+  const bool right = key_location == JNI_STATIC(KEY_LOCATION_RIGHT);
+  const bool modifier_key =
+      key_code == JNI_STATIC(VK_SHIFT) || key_code == JNI_STATIC(VK_CONTROL) ||
+      key_code == JNI_STATIC(VK_ALT) || key_code == JNI_STATIC(VK_META) ||
+      key_code == JNI_STATIC(VK_ALT_GRAPH) ||
+      key_code == JNI_STATIC(VK_WINDOWS);
+  if (key_code == JNI_STATIC(VK_SHIFT))
+    cef_event.native_key_code = right ? XK_Shift_R : XK_Shift_L;
+  else if (key_code == JNI_STATIC(VK_CONTROL))
+    cef_event.native_key_code = right ? XK_Control_R : XK_Control_L;
+  else if (key_code == JNI_STATIC(VK_ALT))
+    cef_event.native_key_code = right ? XK_Alt_R : XK_Alt_L;
+  else if (key_code == JNI_STATIC(VK_META))
+    cef_event.native_key_code = right ? XK_Meta_R : XK_Meta_L;
+  else if (key_code == JNI_STATIC(VK_ALT_GRAPH))
+    cef_event.native_key_code = XK_ISO_Level3_Shift;
+  else if (key_code == JNI_STATIC(VK_WINDOWS))
+    cef_event.native_key_code = right ? XK_Super_R : XK_Super_L;
+  else if (key_code == JNI_STATIC(VK_BACK_SPACE))
     cef_event.native_key_code = XK_BackSpace;
   else if (key_code == JNI_STATIC(VK_DELETE))
     cef_event.native_key_code = XK_Delete;
@@ -1782,7 +1810,9 @@ Java_org_cef_browser_CefBrowser_1N_N_1SendKeyEvent(JNIEnv* env,
   if (cef_event.modifiers & EVENTFLAG_ALT_DOWN)
     cef_event.is_system_key = true;
 
-  if (windows_key_code == VKEY_RETURN) {
+  if (modifier_key) {
+    cef_event.unmodified_character = 0;
+  } else if (windows_key_code == VKEY_RETURN) {
     // We need to treat the enter key as a key press of character \r.  This
     // is apparently just how webkit handles it and what it expects.
     cef_event.unmodified_character = '\r';
@@ -1791,7 +1821,9 @@ Java_org_cef_browser_CefBrowser_1N_N_1SendKeyEvent(JNIEnv* env,
   }
 
   // If ctrl key is pressed down, then control character shall be input.
-  if (cef_event.modifiers & EVENTFLAG_CONTROL_DOWN) {
+  if (modifier_key) {
+    cef_event.character = 0;
+  } else if (cef_event.modifiers & EVENTFLAG_CONTROL_DOWN) {
     cef_event.character = GetControlCharacter(
         windows_key_code, cef_event.modifiers & EVENTFLAG_SHIFT_DOWN);
   } else {
