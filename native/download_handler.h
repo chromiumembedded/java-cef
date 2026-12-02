@@ -16,7 +16,9 @@ class DownloadHandler : public CefDownloadHandler {
  public:
   DownloadHandler(JNIEnv* env, jobject handler);
 
-  // CefDownloadHandler methods
+  // CefDownloadHandler methods. The Java browser argument can be null when
+  // the native browser has no registered Java peer. Item/callback lifetimes
+  // are unchanged; forward the download even when Java peer lookup fails.
   virtual bool OnBeforeDownload(
       CefRefPtr<CefBrowser> browser,
       CefRefPtr<CefDownloadItem> download_item,

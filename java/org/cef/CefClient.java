@@ -389,7 +389,7 @@ public class CefClient extends CefClientHandler
     @Override
     public boolean onBeforeDownload(CefBrowser browser, CefDownloadItem downloadItem,
             String suggestedName, CefBeforeDownloadCallback callback) {
-        if (downloadHandler_ != null && browser != null)
+        if (downloadHandler_ != null)
             return downloadHandler_.onBeforeDownload(
                     browser, downloadItem, suggestedName, callback);
         return false;
@@ -398,7 +398,7 @@ public class CefClient extends CefClientHandler
     @Override
     public void onDownloadUpdated(
             CefBrowser browser, CefDownloadItem downloadItem, CefDownloadItemCallback callback) {
-        if (downloadHandler_ != null && browser != null)
+        if (downloadHandler_ != null)
             downloadHandler_.onDownloadUpdated(browser, downloadItem, callback);
     }
 
