@@ -574,9 +574,9 @@ void SetParent(CefWindowHandle handle,
     NSView* contentView;
     if (parentHandle) {
       CefWindowHandle parent = (CefWindowHandle)parentHandle;
-      if (IsNSWindow((void*)parent)) {
+      if (util_mac::IsNSWindow((void*)parent)) {
         contentView = [(NSWindow*)parentHandle contentView];
-      } else if (IsNSView((void*)parent)) {
+      } else if (util_mac::IsNSView((void*)parent)) {
         // [SWT integration] Parent is an NSView (SWT Cocoa Control.view).
         contentView = CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(parent);
       } else {
