@@ -25,14 +25,32 @@ Java_org_cef_browser_CefRequestContext_1N_N_1GetGlobalContext(JNIEnv* env,
 JNIEXPORT jobject JNICALL
 Java_org_cef_browser_CefRequestContext_1N_N_1CreateContext(JNIEnv* env,
                                                            jclass cls,
+                                                           jobject jsettings,
                                                            jobject jhandler) {
   CefRefPtr<CefRequestContextHandler> handler = nullptr;
   if (jhandler != nullptr) {
     handler = new RequestContextHandler(env, jhandler);
   }
 
-  // TODO(JCEF): Expose CefRequestContextSettings.
   CefRequestContextSettings settings;
+  if (jsettings) {
+    ScopedJNIClass settings_class(env, env->GetObjectClass(jsettings));
+    CefString value;
+    if (GetJNIFieldString(env, settings_class, jsettings, "cache_path", &value))
+      CefString(&settings.cache_path) = value;
+    if (GetJNIFieldString(env, settings_class, jsettings,
+                          "accept_language_list", &value))
+      CefString(&settings.accept_language_list) = value;
+    if (GetJNIFieldString(env, settings_class, jsettings,
+                          "cookieable_schemes_list", &value))
+      CefString(&settings.cookieable_schemes_list) = value;
+    GetJNIFieldBoolean(env, settings_class, jsettings,
+                       "persist_session_cookies",
+                       &settings.persist_session_cookies);
+    GetJNIFieldBoolean(env, settings_class, jsettings,
+                       "cookieable_schemes_exclude_defaults",
+                       &settings.cookieable_schemes_exclude_defaults);
+  }
   CefRefPtr<CefRequestContext> context =
       CefRequestContext::CreateContext(settings, handler);
   if (!context.get())

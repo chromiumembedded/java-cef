@@ -4,6 +4,7 @@
 
 package org.cef.browser;
 
+import org.cef.CefRequestContextSettings;
 import org.cef.callback.CefNative;
 import org.cef.handler.CefRequestContextHandler;
 import org.cef.misc.StringRef;
@@ -43,9 +44,14 @@ class CefRequestContext_N extends CefRequestContext implements CefNative {
     }
 
     static final CefRequestContext_N createNative(CefRequestContextHandler handler) {
+        return createNative(null, handler);
+    }
+
+    static final CefRequestContext_N createNative(
+            CefRequestContextSettings settings, CefRequestContextHandler handler) {
         CefRequestContext_N result = null;
         try {
-            result = CefRequestContext_N.N_CreateContext(handler);
+            result = CefRequestContext_N.N_CreateContext(settings, handler);
         } catch (UnsatisfiedLinkError ule) {
             ule.printStackTrace();
         }
@@ -129,7 +135,7 @@ class CefRequestContext_N extends CefRequestContext implements CefNative {
 
     private final static native CefRequestContext_N N_GetGlobalContext();
     private final static native CefRequestContext_N N_CreateContext(
-            CefRequestContextHandler handler);
+            CefRequestContextSettings settings, CefRequestContextHandler handler);
     private final native boolean N_IsGlobal();
     private final native boolean N_HasPreference(String name);
     private final native Object N_GetPreference(String name);

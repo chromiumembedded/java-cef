@@ -4,6 +4,7 @@
 
 package org.cef.browser;
 
+import org.cef.CefRequestContextSettings;
 import org.cef.handler.CefRequestContextHandler;
 
 import java.util.HashMap;
@@ -40,6 +41,15 @@ public abstract class CefRequestContext {
      */
     public static final CefRequestContext createContext(CefRequestContextHandler handler) {
         return CefRequestContext_N.createNative(handler);
+    }
+
+    /**
+     * Creates a context using copied CEF settings and the optional handler.
+     * A null settings value selects the same defaults as the original overload.
+     */
+    public static final CefRequestContext createContext(
+            CefRequestContextSettings settings, CefRequestContextHandler handler) {
+        return CefRequestContext_N.createNative(settings, handler);
     }
 
     public abstract void dispose();

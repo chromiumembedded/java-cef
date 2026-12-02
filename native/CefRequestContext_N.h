@@ -19,11 +19,12 @@ Java_org_cef_browser_CefRequestContext_1N_N_1GetGlobalContext(JNIEnv*, jclass);
  * Class:     org_cef_browser_CefRequestContext_N
  * Method:    N_CreateContext
  * Signature:
- * (Lorg/cef/handler/CefRequestContextHandler;)Lorg/cef/browser/CefRequestContext_N;
+ * (Lorg/cef/CefRequestContextSettings;Lorg/cef/handler/CefRequestContextHandler;)Lorg/cef/browser/CefRequestContext_N;
  */
 JNIEXPORT jobject JNICALL
 Java_org_cef_browser_CefRequestContext_1N_N_1CreateContext(JNIEnv*,
                                                            jclass,
+                                                           jobject,
                                                            jobject);
 
 /*
@@ -77,7 +78,7 @@ Java_org_cef_browser_CefRequestContext_1N_N_1CanSetPreference(JNIEnv*,
 /*
  * Class:     org_cef_browser_CefRequestContext_N
  * Method:    N_SetPreference
- * Signature: (Ljava/lang/String;Ljava/lang/Object;Lorg/cef;)Ljava/lang/String;
+ * Signature: (Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;
  */
 JNIEXPORT jstring JNICALL
 Java_org_cef_browser_CefRequestContext_1N_N_1SetPreference(JNIEnv*,
