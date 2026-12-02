@@ -159,7 +159,11 @@ Java_org_cef_network_CefResponse_1N_N_1GetHeaderByName(JNIEnv* env,
   CefRefPtr<CefResponse> response = GetSelf(self);
   if (!response)
     return nullptr;
-  return NewJNIString(env, response->GetHeaderByName(GetJNIString(env, jname)));
+  // CEF requires a non-empty header name.
+  CefString name = GetJNIString(env, jname);
+  if (name.empty())
+    return NewJNIString(env, CefString());
+  return NewJNIString(env, response->GetHeaderByName(name));
 }
 
 JNIEXPORT void JNICALL
@@ -172,9 +176,12 @@ Java_org_cef_network_CefResponse_1N_N_1SetHeaderByName(JNIEnv* env,
   CefRefPtr<CefResponse> response = GetSelf(self);
   if (!response)
     return;
-  return response->SetHeaderByName(GetJNIString(env, jname),
-                                   GetJNIString(env, jvalue),
-                                   joverride != JNI_FALSE);
+  // CEF requires a non-empty header name.
+  CefString name = GetJNIString(env, jname);
+  if (name.empty())
+    return;
+  response->SetHeaderByName(name, GetJNIString(env, jvalue),
+                            joverride != JNI_FALSE);
 }
 
 JNIEXPORT void JNICALL
