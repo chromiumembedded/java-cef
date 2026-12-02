@@ -14,6 +14,10 @@ root_dir = os.path.join(script_dir, os.pardir)
 
 
 def yapf_format(file_name, file_contents):
+  if sys.version_info < (3, 11):
+    raise RuntimeError('Python formatting requires Python 3.11 or newer; run '
+                       'tools/fix_style.py with a compatible interpreter.')
+
   # Reads .style.yapf in the root_dir when specifying contents via stdin.
   result = exec_cmd("%s %s/yapf" % (sys.executable, script_dir), root_dir,
                     file_contents.encode('utf-8'))

@@ -29,6 +29,10 @@ Keep changes focused and preserve unrelated local edits.
   and YAPF for Python. From the root, run `tools/fix_style.sh <path>...` or
   `tools\fix_style.bat <path>...` on Windows, then inspect the diff. CMake
   downloads clang-format into `tools/buildtools/` during configuration.
+  Python formatting uses the bundled YAPF 0.43.0 and requires Python 3.11 or
+  newer. Select a compatible interpreter with
+  `python3.11 tools/fix_style.py <path>...` when needed; this requirement does
+  not apply to other build tools.
 - **Preserve platform behavior.** Keep shared code portable and preserve
   entrypoints, helper processes, thread requirements and object ownership.
   Review both sides of callback and native method changes across Java, JNI and CEF.
