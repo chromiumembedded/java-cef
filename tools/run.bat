@@ -49,7 +49,12 @@ shift
 goto loop1
 :after_loop
 
-java -cp %CLS_PATH% -Djava.library.path=%LIB_PATH% tests.%RUN_TYPE%.MainFrame %RESTVAR%
+:: JOGL needs access to AWT internals on modular JDKs (Java 9+).
+set JVM_ARGS=
+java --list-modules >nul 2>&1
+if not errorlevel 1 set JVM_ARGS=--add-exports=java.desktop/sun.awt=ALL-UNNAMED
+
+java %JVM_ARGS% -cp %CLS_PATH% -Djava.library.path=%LIB_PATH% tests.%RUN_TYPE%.MainFrame %RESTVAR%
 
 :end
 endlocal & set RETURNCODE=%ERRORLEVEL%
