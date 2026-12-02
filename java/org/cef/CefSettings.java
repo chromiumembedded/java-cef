@@ -253,10 +253,10 @@ public class CefSettings {
     public int uncaught_exception_stack_size = 0;
 
     /**
-     * Opaque background color used for accelerated content. By default the
-     * background color will be white. Only the RGB compontents of the specified
-     * value will be used. The alpha component must greater than 0 to enable use
-     * of the background color but will be otherwise ignored.
+     * Background used before a document is loaded and when it specifies no color.
+     * Alpha must be fully opaque (255) or transparent (0). Opaque browsers use
+     * the configured opaque RGB, or white when none is supplied. Explicitly
+     * transparent off-screen browsers retain transparent painting.
      */
     public ColorType background_color = null;
 

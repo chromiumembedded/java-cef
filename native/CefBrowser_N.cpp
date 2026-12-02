@@ -14,6 +14,7 @@
 
 #include "browser_process_handler.h"
 #include "client_handler.h"
+#include "context.h"
 #include "critical_wait.h"
 #include "devtools_message_observer.h"
 #include "int_callback.h"
@@ -1012,8 +1013,9 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
   }
 
   if (transparent == JNI_FALSE) {
-    // Specify an opaque background color (white) to disable transparency.
-    settings.background_color = CefColorSetARGB(255, 255, 255, 255);
+    // Preserve explicit opacity while honoring the configured global color.
+    settings.background_color =
+        Context::GetInstance()->GetOpaqueBackgroundColor();
   }
 
   ScopedJNIClass cefBrowserSettings(env, "org/cef/CefBrowserSettings");

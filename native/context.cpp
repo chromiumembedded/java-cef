@@ -247,6 +247,8 @@ bool Context::Initialize(JNIEnv* env,
 #endif
 
   CefSettings settings = GetJNISettings(env, jsettings);
+  if (CefColorGetA(settings.background_color) == 255)
+    opaque_background_color_ = settings.background_color;
 
   // Sandbox is not supported because:
   // - Use of a separate sub-process executable on Windows.

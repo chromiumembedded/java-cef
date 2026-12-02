@@ -36,12 +36,16 @@ class Context {
 #endif
   void DoMessageLoopWork();
   void Shutdown(JNIEnv* env, jobject app);
+  cef_color_t GetOpaqueBackgroundColor() const {
+    return opaque_background_color_;
+  }
 
  private:
   Context();
   ~Context();
 
   bool external_message_pump_;
+  cef_color_t opaque_background_color_ = CefColorSetARGB(255, 255, 255, 255);
   base::ThreadChecker thread_checker_;
 
   std::unique_ptr<TempWindow> temp_window_;
