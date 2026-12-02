@@ -21,6 +21,12 @@ import javax.swing.Timer;
 
 /**
  * Exposes static methods for managing the global CEF context.
+ *
+ * The optional {@code jcef.library.path} system property selects a single existing
+ * directory for JCEF resource discovery. It does not replace native library loading.
+ * An absent or empty value retains discovery through {@code java.library.path}; an
+ * invalid directory throws {@link IllegalArgumentException}. Explicit settings paths
+ * and the macOS {@code --framework-dir-path} switch take precedence over derived paths.
  */
 public class CefApp extends CefAppHandlerAdapter {
     public final class CefVersion {
@@ -318,8 +324,9 @@ public class CefApp extends CefAppHandlerAdapter {
     public synchronized CefClient createClient() {
         switch (getState()) {
             case NEW:
+                String libraryPath = getJcefLibPath();
                 setState(CefAppState.INITIALIZING);
-                initialize();
+                initialize(libraryPath);
                 // FALL THRU
 
             case INITIALIZING:
@@ -387,13 +394,12 @@ public class CefApp extends CefAppHandlerAdapter {
      * Initialize the context.
      * @return true on success.
      */
-    private final void initialize() {
+    private final void initialize(final String library_path) {
         // Execute on the AWT event dispatching thread.
         try {
             Runnable r = new Runnable() {
                 @Override
                 public void run() {
-                    String library_path = getJcefLibPath();
                     System.out.println("initialize on " + Thread.currentThread()
                             + " with library path " + library_path);
 
@@ -563,6 +569,8 @@ public class CefApp extends CefAppHandlerAdapter {
      * @return True on successful startup.
      */
     public static final boolean startup(String[] args) {
+        // Validate the configured resource directory before loading native code.
+        getJcefLibPath();
         if (OS.isLinux() || OS.isMacintosh()) {
             SystemBootstrap.loadLibrary("jcef");
             return N_Startup(OS.isMacintosh() ? getCefFrameworkPath(args) : null);
@@ -575,6 +583,15 @@ public class CefApp extends CefAppHandlerAdapter {
      * @return The path to the jcef library
      */
     private static final String getJcefLibPath() {
+        String override = System.getProperty("jcef.library.path");
+        if (override != null && !override.isEmpty()) {
+            File directory = new File(override);
+            if (!directory.isDirectory()) {
+                throw new IllegalArgumentException(
+                        "jcef.library.path is not an existing directory: " + override);
+            }
+            return directory.toPath().toAbsolutePath().normalize().toString();
+        }
         String library_path = System.getProperty("java.library.path");
         String[] paths = library_path.split(System.getProperty("path.separator"));
         for (String path : paths) {
