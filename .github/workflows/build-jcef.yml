@@ -1,0 +1,151 @@
+name: Build jcef natives
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [swt-integration]
+    paths:
+      - "native/**"
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - ".github/workflows/build-jcef.yml"
+      - ".github/scripts/package_native.py"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-amd64
+            os: windows-latest
+            cef_platform: windows64
+            cmake_args: '-G "Visual Studio 17 2022" -A x64'
+            artifact: jcef-native-windows-amd64
+            resource_dir: arcticwhale-browser-cef-windows-amd64/src/main/resources/native/windows/amd64
+
+          - name: windows-aarch64
+            os: windows-latest
+            cef_platform: windowsarm64
+            cmake_args: '-G "Visual Studio 17 2022" -A ARM64'
+            artifact: jcef-native-windows-aarch64
+            resource_dir: arcticwhale-browser-cef-windows-aarch64/src/main/resources/native/windows/aarch64
+
+          # Intel macOS runner. If the label is unavailable in your account,
+          # use macos-13 or cross-compile x86_64 on macos-14 with an x64 JDK.
+          - name: macos-amd64
+            os: macos-15-intel
+            cef_platform: macosx64
+            cmake_args: '-G Xcode -DPROJECT_ARCH=x86_64 -DCMAKE_OSX_ARCHITECTURES=x86_64'
+            artifact: jcef-native-macos-amd64
+            resource_dir: arcticwhale-browser-cef-macos-amd64/src/main/resources/native/macos/amd64
+
+          - name: macos-aarch64
+            os: macos-14
+            cef_platform: macosarm64
+            cmake_args: '-G Xcode -DPROJECT_ARCH=arm64 -DCMAKE_OSX_ARCHITECTURES=arm64'
+            artifact: jcef-native-macos-aarch64
+            resource_dir: arcticwhale-browser-cef-macos-aarch64/src/main/resources/native/macos/aarch64
+
+          - name: linux-amd64
+            os: ubuntu-22.04
+            cef_platform: linux64
+            cmake_args: "-G Ninja"
+            artifact: jcef-native-linux-amd64
+            resource_dir: arcticwhale-browser-cef-linux-amd64/src/main/resources/native/linux/amd64
+
+          # GitHub-hosted ARM64 runner. For private repositories without access,
+          # replace this entry with a self-hosted ARM64 runner label.
+          - name: linux-aarch64
+            os: ubuntu-24.04-arm
+            cef_platform: linuxarm64
+            cmake_args: "-G Ninja"
+            artifact: jcef-native-linux-aarch64
+            resource_dir: arcticwhale-browser-cef-linux-aarch64/src/main/resources/native/linux/aarch64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build \
+            libgtk-3-dev libglib2.0-dev libnss3-dev libx11-dev \
+            libxcomposite-dev libxdamage-dev libxrandr-dev \
+            libasound2-dev libatk1.0-dev libcups2-dev \
+            libpango1.0-dev libxkbcommon-dev libgbm-dev
+
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        run: brew install ant ninja
+
+      # The hosted windows-latest runner is x64. Cross-compiling ARM64 needs
+      # ARM64 JNI import libraries; use an ARM64 JDK for JAVA_HOME.
+      - name: Use ARM64 JDK for Windows ARM64
+        if: matrix.name == 'windows-aarch64'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "jdk-arm64.zip"
+          $dir = Join-Path $env:RUNNER_TEMP "jdk-arm64"
+          # Temurin 17 has no Windows ARM64 build; 21 provides ARM64 JNI libs.
+          Invoke-WebRequest -Uri "https://api.adoptium.net/v3/binary/latest/21/ga/windows/aarch64/jdk/hotspot/normal/eclipse" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
+          $jdk = Get-ChildItem $dir -Directory | Select-Object -First 1
+          "JAVA_HOME=$($jdk.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "$($jdk.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Cache CEF binary distribution
+        uses: actions/cache@v4
+        with:
+          path: third_party/cef
+          key: cef-152.0.6-${{ matrix.cef_platform }}-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure
+        run: cmake -S . -B jcef_build ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build jcef_build --config Release --parallel
+
+      - name: Package
+        run: >
+          python .github/scripts/package_native.py
+          --release jcef_build/native/Release
+          --output ${{ matrix.artifact }}.zip
+          --platform ${{ matrix.name }}
+          --cef-platform ${{ matrix.cef_platform }}
+          --resource-dir ${{ matrix.resource_dir }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.zip
+          retention-days: 14
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "### ${{ matrix.name }}"
+            echo ""
+            echo "- artifact: \`${{ matrix.artifact }}.zip\`"
+            echo "- CEF platform: \`${{ matrix.cef_platform }}\`"
+            echo "- target resource dir: \`${{ matrix.resource_dir }}\`"
+            echo "- download: Actions run artifacts -> unzip -> copy \`Release/\` into the target dir"
+          } >> "$GITHUB_STEP_SUMMARY"

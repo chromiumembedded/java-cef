@@ -26,10 +26,14 @@ namespace util_mac {
 // Converts a relative path to an absolute path.
 std::string GetAbsPath(const std::string& path);
 
+// Returns true if |ptr| is an NSWindow instance.
+bool IsNSWindow(void* ptr);
+
 // Returns true if |ptr| is an NSView instance.
 bool IsNSView(void* ptr);
 
 CefWindowHandle CreateBrowserContentView(NSWindow* window, CefRect& orig);
+CefWindowHandle CreateBrowserContentView(NSView* parentView, CefRect& orig);
 void TranslateRect(CefWindowHandle view, CefRect& orig);
 
 bool CefInitializeOnMainThread(const CefMainArgs& args,

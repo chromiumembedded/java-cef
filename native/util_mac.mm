@@ -389,6 +389,11 @@ std::string GetAbsPath(const std::string& path) {
   return full_path;
 }
 
+bool IsNSWindow(void* ptr) {
+  id obj = (id)ptr;
+  return [obj isKindOfClass:[NSWindow class]];
+}
+
 bool IsNSView(void* ptr) {
   id obj = (id)ptr;
   bool result = [obj isKindOfClass:[NSView class]];
@@ -398,8 +403,14 @@ bool IsNSView(void* ptr) {
 }
 
 CefWindowHandle CreateBrowserContentView(NSWindow* window, CefRect& orig) {
-  NSView* mainView = CAST_CEF_WINDOW_HANDLE_TO_NSVIEW([window contentView]);
-  TranslateRect(mainView, orig);
+  return CreateBrowserContentView(
+      CAST_CEF_WINDOW_HANDLE_TO_NSVIEW([window contentView]), orig);
+}
+
+CefWindowHandle CreateBrowserContentView(NSView* parentView, CefRect& orig) {
+  // Translate Java's top-left origin to the parent view's bottom-left origin.
+  NSRect bounds = [parentView bounds];
+  orig.y = bounds.size.height - orig.height - orig.y;
   NSRect frame = {{orig.x, orig.y}, {orig.width, orig.height}};
 
   CefBrowserContentView* contentView =
@@ -410,7 +421,7 @@ CefWindowHandle CreateBrowserContentView(NSWindow* window, CefRect& orig) {
   // ordering of all child views and their layers.
   [contentView setWantsLayer:YES];
 
-  [mainView addSubview:contentView];
+  [parentView addSubview:contentView];
   [contentView setAutoresizingMask:(NSViewWidthSizable | NSViewHeightSizable)];
   [contentView setNeedsDisplay:YES];
 
@@ -420,7 +431,7 @@ CefWindowHandle CreateBrowserContentView(NSWindow* window, CefRect& orig) {
   // relative to the created CefBrowserContentView object
   orig.x = 0;
   orig.y = 0;
-  return contentView;
+  return CAST_NSVIEW_TO_CEF_WINDOW_HANDLE(contentView);
 }
 
 // translate java's window origin to Obj-C's window origin
@@ -562,8 +573,16 @@ void SetParent(CefWindowHandle handle,
 
     NSView* contentView;
     if (parentHandle) {
-      NSWindow* window = (NSWindow*)parentHandle;
-      contentView = [window contentView];
+      CefWindowHandle parent = (CefWindowHandle)parentHandle;
+      if (IsNSWindow((void*)parent)) {
+        contentView = [(NSWindow*)parentHandle contentView];
+      } else if (IsNSView((void*)parent)) {
+        // [SWT integration] Parent is an NSView (SWT Cocoa Control.view).
+        contentView = CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(parent);
+      } else {
+        contentView =
+            CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(TempWindow::GetWindowHandle());
+      }
     } else {
       contentView =
           CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(TempWindow::GetWindowHandle());

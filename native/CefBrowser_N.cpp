@@ -986,18 +986,31 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
     }
     windowInfo.SetAsChild(parent, rect);
 #elif defined(OS_MACOSX)
-    NSWindow* parent = nullptr;
+    CefWindowHandle browserContentView = kNullWindowHandle;
     if (windowHandle != 0) {
-      parent = (NSWindow*)windowHandle;
-    } else {
-      parent = TempWindow::GetWindow();
+      // [SWT integration] macOS hosts may inject either an NSWindow (AWT) or
+      // an NSView (SWT Cocoa Control.view). CEF's CefWindowHandle on macOS is
+      // an NSView*, so route each type to the matching content-view helper.
+      if (util_mac::IsNSWindow((void*)windowHandle)) {
+        browserContentView = util_mac::CreateBrowserContentView(
+            (NSWindow*)windowHandle, rect);
+      } else if (util_mac::IsNSView((void*)windowHandle)) {
+        browserContentView = util_mac::CreateBrowserContentView(
+            (NSView*)windowHandle, rect);
+      }
     }
-    CefWindowHandle browserContentView =
-        util_mac::CreateBrowserContentView(parent, rect);
+    if (browserContentView == kNullWindowHandle) {
+      browserContentView = util_mac::CreateBrowserContentView(
+          TempWindow::GetWindow(), rect);
+    }
     windowInfo.SetAsChild(browserContentView, rect);
 #elif defined(OS_LINUX)
     CefWindowHandle parent = TempWindow::GetWindowHandle();
-    if (objs->canvas != nullptr) {
+    if (windowHandle != 0) {
+      // [SWT integration] Explicit X11 Window (XID) injected by the host,
+      // e.g. SWT.EMBEDDED Composite.embeddedHandle.
+      parent = (CefWindowHandle)windowHandle;
+    } else if (objs->canvas != nullptr) {
       parent = GetDrawableOfCanvas(objs->canvas, env);
     }
     windowInfo.SetAsChild(parent, rect);
