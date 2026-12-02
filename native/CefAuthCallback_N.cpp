@@ -37,6 +37,8 @@ JNIEXPORT void JNICALL
 Java_org_cef_callback_CefAuthCallback_1N_N_1Cancel(JNIEnv* env,
                                                    jobject obj,
                                                    jlong self) {
+  // May be called from finalize() after shutdown.
+  JNI_REQUIRE_CEF_ALIVE_OR_RETURN();
   CefRefPtr<CefAuthCallback> callback = GetSelf(self);
   if (!callback)
     return;

@@ -7,6 +7,7 @@
 
 #include <jni.h>
 #include <vector>
+#include "context.h"
 #include "include/cef_base.h"
 #include "include/cef_browser.h"
 #include "include/cef_frame.h"
@@ -250,6 +251,12 @@ bool IsJNIEnumValue(JNIEnv* env,
 #define JNI_GET_BROWSER_OR_RETURN(env, jbrowser, ...) \
   GetJNIBrowser(env, jbrowser);                       \
   if (!browser.get())                                 \
+    return __VA_ARGS__;
+
+// Return early if CEF has already been shut down. Java finalizers can call
+// native methods after CefApp shutdown, when CEF objects must not be used.
+#define JNI_REQUIRE_CEF_ALIVE_OR_RETURN(...) \
+  if (!Context::GetInstance())               \
     return __VA_ARGS__;
 
 #endif  // JCEF_NATIVE_JNI_UTIL_H_

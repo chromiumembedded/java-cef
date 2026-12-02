@@ -28,6 +28,8 @@ Java_org_cef_callback_CefBeforeDownloadCallback_1N_N_1Continue(
     jlong self,
     jstring jdownloadPath,
     jboolean jshowDialog) {
+  // May be called from finalize() after shutdown.
+  JNI_REQUIRE_CEF_ALIVE_OR_RETURN();
   CefRefPtr<CefBeforeDownloadCallback> callback = GetSelf(self);
   if (!callback)
     return;

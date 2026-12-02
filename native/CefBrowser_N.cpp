@@ -707,6 +707,8 @@ JNIEXPORT void JNICALL
 Java_org_cef_browser_CefBrowser_1N_N_1Close(JNIEnv* env,
                                             jobject obj,
                                             jboolean force) {
+  // May be called from finalize() after shutdown.
+  JNI_REQUIRE_CEF_ALIVE_OR_RETURN();
   CefRefPtr<CefBrowser> browser = JNI_GET_BROWSER_OR_RETURN(env, obj);
   if (force != JNI_FALSE) {
     if (browser->GetHost()->IsWindowRenderingDisabled()) {
