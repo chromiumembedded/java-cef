@@ -304,6 +304,13 @@ if(OS_MAC)
   set(EXECUTABLE_NAME "${JCEF_APP_NAME}")
   set(PRODUCT_NAME "${JCEF_APP_NAME}")
 
+  # Java used to run Ant for the demo app bundle. Defaults to the JDK used for
+  # JNI; cross-compiling macOS ARM64 on an Intel host can point this at an x64
+  # JDK while JAVA_HOME/JNI point at the ARM64 JDK.
+  if(NOT DEFINED JCEF_ANT_JAVA_HOME)
+    set(JCEF_ANT_JAVA_HOME "${JAVA_DIR}")
+  endif()
+
   # JCEF library target.
   add_library(${JCEF_TARGET} SHARED ${JCEF_RESOURCES_SRCS} ${JCEF_SRCS})
   SET_EXECUTABLE_TARGET_PROPERTIES(${JCEF_TARGET})
@@ -330,7 +337,7 @@ if(OS_MAC)
     # Build the main app bundle.
     COMMAND ${ANT_EXECUTABLE}
             -buildfile ${CMAKE_SOURCE_DIR}
-            -Djdk7.path=${JAVA_DIR}
+            -Djdk7.path=${JCEF_ANT_JAVA_HOME}
             -Dout.path=${CEF_TARGET_OUT_DIR}
             -Dout.name=${JCEF_APP_NAME}
             -Dout.id=org.jcef.jcef

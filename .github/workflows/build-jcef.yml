@@ -51,8 +51,11 @@ jobs:
             artifact: jcef-native-macos-amd64
             resource_dir: arcticwhale-browser-cef-macos-amd64/src/main/resources/native/macos/amd64
 
+          # No macOS ARM64 hosted runner is assigned to this repo (the job
+          # queues for 15 min and is cancelled), so cross-compile on Intel
+          # with an ARM64 JDK for JNI and the x64 JDK for Ant.
           - name: macos-aarch64
-            os: macos-15
+            os: macos-15-intel
             cef_platform: macosarm64
             cmake_args: '-G Xcode -DPROJECT_ARCH=arm64 -DCMAKE_OSX_ARCHITECTURES=arm64'
             build_args: "--config Release --parallel"
@@ -118,6 +121,20 @@ jobs:
           "JAVA_HOME=$($jdk.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "$($jdk.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
+      # CMake/FindJNI needs arm64 JNI headers and libs, while Ant needs a JDK
+      # that can actually run on the Intel host.
+      - name: Prepare macOS ARM64 cross JDK
+        if: matrix.name == 'macos-aarch64'
+        shell: bash
+        run: |
+          echo "X64_JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          curl -L --fail -o "$RUNNER_TEMP/jdk-arm64.tar.gz" \
+            "https://api.adoptium.net/v3/binary/latest/17/ga/mac/aarch64/jdk/hotspot/normal/eclipse"
+          mkdir -p "$RUNNER_TEMP/jdk-arm64"
+          tar -xzf "$RUNNER_TEMP/jdk-arm64.tar.gz" -C "$RUNNER_TEMP/jdk-arm64"
+          jdk="$(find "$RUNNER_TEMP/jdk-arm64" -maxdepth 1 -type d -name 'jdk-*' | head -n 1)"
+          echo "ARM64_JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+
       - name: Cache CEF binary distribution
         uses: actions/cache@v4
         with:
@@ -125,7 +142,17 @@ jobs:
           key: cef-152.0.6-${{ matrix.cef_platform }}-${{ hashFiles('CMakeLists.txt') }}
 
       - name: Configure
+        if: matrix.name != 'macos-aarch64'
         run: cmake -S . -B jcef_build ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Release
+
+      - name: Configure (macOS ARM64 cross)
+        if: matrix.name == 'macos-aarch64'
+        shell: bash
+        run: |
+          export JAVA_HOME="$ARM64_JAVA_HOME"
+          cmake -S . -B jcef_build ${{ matrix.cmake_args }} \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DJCEF_ANT_JAVA_HOME="$X64_JAVA_HOME"
 
       - name: Build
         run: cmake --build jcef_build ${{ matrix.build_args }}
