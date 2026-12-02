@@ -4,6 +4,8 @@
 
 #include "CefPostDataElement_N.h"
 
+#include <algorithm>
+
 #include "include/cef_request.h"
 
 #include "jni_scoped_helpers.h"
@@ -74,6 +76,10 @@ Java_org_cef_network_CefPostDataElement_1N_N_1SetToBytes(JNIEnv* env,
   if (!dataElement)
     return;
 
+  // |jsize| is passed to CEF as size_t and used to read from |jbytes|.
+  if (!jbytes || jsize < 0 || jsize > env->GetArrayLength(jbytes))
+    return;
+
   jbyte* jbyte = env->GetByteArrayElements(jbytes, nullptr);
   if (!jbyte)
     return;
@@ -133,6 +139,11 @@ Java_org_cef_network_CefPostDataElement_1N_N_1GetBytes(JNIEnv* env,
   CefRefPtr<CefPostDataElement> dataElement = GetSelf(self);
   if (!dataElement)
     return 0;
+
+  // Never write past the end of |jbytes|.
+  if (!jbytes || jsize <= 0)
+    return 0;
+  jsize = std::min(jsize, env->GetArrayLength(jbytes));
 
   jbyte* jbyte = env->GetByteArrayElements(jbytes, nullptr);
   if (!jbyte)
