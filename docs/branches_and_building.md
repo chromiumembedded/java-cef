@@ -117,13 +117,15 @@ ninja
 
 # MacOS: Generate 64-bit Xcode project files.
 cmake -G "Xcode" -DPROJECT_ARCH="x86_64" ..
-# Open jcef.xcodeproj in Xcode
+cmake --build . --config Release
+# Alternatively, open jcef.xcodeproj in Xcode
 # - Select Scheme > Edit Scheme and change the "Build Configuration" to "Release"
 # - Select Product > Build.
 
 # MacOS: Generate ARM64 Xcode project files.
 cmake -G "Xcode" -DPROJECT_ARCH="arm64" ..
-# Open jcef.xcodeproj in Xcode
+cmake --build . --config Release
+# Alternatively, open jcef.xcodeproj in Xcode
 # - Select Scheme > Edit Scheme and change the "Build Configuration" to "Release"
 # - Select Product > Build.
 
