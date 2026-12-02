@@ -29,6 +29,23 @@ class ScopedJNIQueryCallback : public ScopedJNIObject<CefQueryCallback> {
 MessageRouterHandler::MessageRouterHandler(JNIEnv* env, jobject handler)
     : handle_(env, handler) {}
 
+void MessageRouterHandler::AddRegistration() {
+  ++registrations_;
+}
+
+void MessageRouterHandler::RemoveRegistration() {
+  ScopedJNIEnv env;
+  if (!env || env->MonitorEnter(handle_) != JNI_OK)
+    return;
+
+  ASSERT(registrations_ > 0);
+  if (--registrations_ == 0) {
+    SetCefForJNIObject<MessageRouterHandler>(env, handle_, nullptr,
+                                             "CefMessageRouterHandler");
+  }
+  env->MonitorExit(handle_);
+}
+
 bool MessageRouterHandler::OnQuery(
     CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefFrame> frame,

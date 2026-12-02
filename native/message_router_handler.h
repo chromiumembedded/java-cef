@@ -18,6 +18,13 @@ class MessageRouterHandler : public CefMessageRouterBrowserSide::Handler,
  public:
   MessageRouterHandler(JNIEnv* env, jobject handler);
 
+  // Reserve ownership for an add operation while the Java handler's monitor
+  // is held. Includes both queued adds and successful router registrations.
+  void AddRegistration();
+  // Release a failed add or a successfully removed registration. Clears the
+  // JNI binding only when no registration or queued add still needs it.
+  void RemoveRegistration();
+
   // CefMessageRouterHandler methods
   virtual bool OnQuery(CefRefPtr<CefBrowser> browser,
                        CefRefPtr<CefFrame> frame,
@@ -37,6 +44,9 @@ class MessageRouterHandler : public CefMessageRouterBrowserSide::Handler,
 
  protected:
   ScopedJNIObjectGlobal handle_;
+
+  // Protected by the Java handler's monitor, including during JNI lookup.
+  size_t registrations_ = 0;
 
   // Include the default reference counting implementation.
   IMPLEMENT_REFCOUNTING(MessageRouterHandler);
