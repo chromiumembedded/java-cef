@@ -4,11 +4,58 @@
 
 #include "request_handler.h"
 
+#include <limits>
+#include <vector>
+
 #include "client_handler.h"
 #include "jni_util.h"
 #include "resource_handler.h"
 #include "resource_request_handler.h"
 #include "util.h"
+
+namespace {
+
+jobject NewSSLInfo(JNIEnv* env, CefRefPtr<CefSSLInfo> info) {
+  if (!info)
+    return nullptr;
+  CefX509Certificate::IssuerChainBinaryList chain;
+  auto certificate = info->GetX509Certificate();
+  if (certificate) {
+    certificate->GetDEREncodedIssuerChain(chain);
+    chain.insert(chain.begin(), certificate->GetDEREncoded());
+  }
+  if (chain.size() > static_cast<size_t>(std::numeric_limits<jsize>::max()))
+    return nullptr;
+  ScopedJNIClass byte_array_class(env, env->FindClass("[B"));
+  if (!byte_array_class)
+    return nullptr;
+  ScopedJNIObjectLocal array(
+      env, env->NewObjectArray(static_cast<jsize>(chain.size()),
+                               byte_array_class, nullptr));
+  if (!array)
+    return nullptr;
+  for (size_t i = 0; i < chain.size(); ++i) {
+    size_t size = chain[i] ? chain[i]->GetSize() : 0;
+    if (size > static_cast<size_t>(std::numeric_limits<jsize>::max()))
+      size = 0;
+    std::vector<jbyte> bytes(size);
+    if (size && chain[i]->GetData(bytes.data(), size, 0) != size)
+      bytes.clear();
+    const jsize length = static_cast<jsize>(bytes.size());
+    ScopedJNIObjectLocal value(env, env->NewByteArray(length));
+    if (!value)
+      return nullptr;
+    if (!bytes.empty())
+      env->SetByteArrayRegion(static_cast<jbyteArray>(value.get()), 0, length,
+                              bytes.data());
+    env->SetObjectArrayElement(static_cast<jobjectArray>(array.get()),
+                               static_cast<jsize>(i), value);
+  }
+  return NewJNIObject(env, "org/cef/security/CefSSLInfo", "(I[[B)V",
+                      static_cast<jint>(info->GetCertStatus()), array.get());
+}
+
+}  // namespace
 
 RequestHandler::RequestHandler(JNIEnv* env, jobject handler)
     : handle_(env, handler) {}
@@ -155,15 +202,19 @@ bool RequestHandler::OnCertificateError(CefRefPtr<CefBrowser> browser,
   ScopedJNIBrowser jbrowser(env, browser);
   ScopedJNIObjectLocal jcertError(env, NewJNIErrorCode(env, cert_error));
   ScopedJNIString jrequestUrl(env, request_url);
+  ScopedJNIObjectLocal jsslInfo(env, NewSSLInfo(env, ssl_info));
+  if (ssl_info && !jsslInfo)
+    return false;
   ScopedJNICallback jcallback(env, callback);
   jboolean jresult = JNI_FALSE;
 
   JNI_CALL_METHOD(
       env, handle_, "onCertificateError",
       "(Lorg/cef/browser/CefBrowser;Lorg/cef/handler/CefLoadHandler$ErrorCode;"
-      "Ljava/lang/String;Lorg/cef/callback/CefCallback;)Z",
+      "Ljava/lang/String;Lorg/cef/security/CefSSLInfo;Lorg/cef/callback/"
+      "CefCallback;)Z",
       Boolean, jresult, jbrowser.get(), jcertError.get(), jrequestUrl.get(),
-      jcallback.get());
+      jsslInfo.get(), jcallback.get());
 
   if (jresult == JNI_FALSE) {
     // If the Java method returns "false" the callback won't be used and

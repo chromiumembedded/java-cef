@@ -11,6 +11,7 @@ import org.cef.callback.CefCallback;
 import org.cef.misc.BoolRef;
 import org.cef.network.CefRequest;
 import org.cef.network.CefURLRequest;
+import org.cef.security.CefSSLInfo;
 
 /**
  * Implement this interface to handle events related to browser requests. The methods of this class
@@ -122,6 +123,17 @@ public interface CefRequestHandler {
      */
     boolean onCertificateError(CefBrowser browser, CefLoadHandler.ErrorCode cert_error,
             String request_url, CefCallback callback);
+
+    /**
+     * Certificate-error callback with copied CEF SSL metadata. sslInfo may be
+     * null if no native metadata was supplied. Threading, callback ownership
+     * and rejection behavior are identical to the original overload. The
+     * default delegates to that overload, preserving existing handlers.
+     */
+    default boolean onCertificateError(CefBrowser browser, CefLoadHandler.ErrorCode cert_error,
+            String request_url, CefSSLInfo sslInfo, CefCallback callback) {
+        return onCertificateError(browser, cert_error, request_url, callback);
+    }
 
     /**
      * Called on the browser process UI thread when the render process terminates unexpectedly.

@@ -44,6 +44,7 @@ import org.cef.network.CefRequest;
 import org.cef.network.CefRequest.TransitionType;
 import org.cef.network.CefResponse;
 import org.cef.network.CefURLRequest;
+import org.cef.security.CefSSLInfo;
 
 import java.awt.Component;
 import java.awt.Container;
@@ -875,6 +876,15 @@ public class CefClient extends CefClientHandler
             CefBrowser browser, ErrorCode cert_error, String request_url, CefCallback callback) {
         if (requestHandler_ != null)
             return requestHandler_.onCertificateError(browser, cert_error, request_url, callback);
+        return false;
+    }
+
+    @Override
+    public boolean onCertificateError(CefBrowser browser, ErrorCode cert_error, String request_url,
+            CefSSLInfo sslInfo, CefCallback callback) {
+        if (requestHandler_ != null)
+            return requestHandler_.onCertificateError(
+                    browser, cert_error, request_url, sslInfo, callback);
         return false;
     }
 
