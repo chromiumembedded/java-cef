@@ -73,7 +73,8 @@ bool GetJNIScreenInfo(JNIEnv* env, jobject jScreenInfo, CefScreenInfo& dest) {
     return false;
   }
 
-  ScopedJNIObjectLocal obj(env, jScreenInfo);
+  // |jScreenInfo| is owned by the caller.
+  jobject obj = jScreenInfo;
   if (!obj) {
     return false;
   }
