@@ -207,6 +207,10 @@ public interface CefBrowser {
 
     /**
      * Load the specified URL in the main frame.
+     * Browser creation is asynchronous. Pass the initial URL to
+     * {@link org.cef.CefClient#createBrowser(String, boolean, boolean)} or wait for
+     * {@link org.cef.handler.CefLifeSpanHandler#onAfterCreated(CefBrowser)} before
+     * calling this method. Calls made before the native browser exists are ignored.
      * @param url The URL to load.
      */
     public void loadURL(String url);
