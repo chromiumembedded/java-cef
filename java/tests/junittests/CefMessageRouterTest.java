@@ -248,6 +248,39 @@ class CefMessageRouterTest {
     }
 
     @Test
+    void removingRouterCancelsPendingPersistentQuery() throws Exception {
+        CefMessageRouter router = CefMessageRouter.create();
+        QueryHandler handler = new QueryHandler() {
+            @Override
+            protected boolean handle(String request, CefQueryCallback callback) {
+                // Leave the persistent query pending.
+                return true;
+            }
+
+            @Override
+            public boolean onQuery(CefBrowser browser, CefFrame frame, long id, String request,
+                    boolean persistent, CefQueryCallback callback) {
+                boolean handled = super.onQuery(browser, frame, id, request, persistent, callback);
+                SwingUtilities.invokeLater(() -> browser.getClient().removeMessageRouter(router));
+                return handled;
+            }
+        };
+        assertTrue(router.addHandler(handler, true));
+        try {
+            runPage("await new Promise((ok,bad)=>window.cefQuery({request:'subscribe',"
+                            + "persistent:true,onSuccess:()=>bad('success'),"
+                            + "onFailure:code=>code===-1?ok():bad(code)}))",
+                    router);
+            assertNull(handler.failure.get());
+            assertEquals(1, handler.queries.get());
+            assertEquals(1, handler.cancellations.get());
+        } finally {
+            router.removeHandler(handler);
+            router.dispose();
+        }
+    }
+
+    @Test
     void createAddRemoveHandlerWithoutABrowser() {
         CefMessageRouter router = CefMessageRouter.create();
         assertNotNull(router);

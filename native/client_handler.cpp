@@ -214,6 +214,10 @@ void ClientHandler::RemoveMessageRouter(JNIEnv* env, jobject jmessageRouter) {
 
   CefMessageRouterConfig config = GetMessageRouterConfig(env, jmessageRouter);
 
+  // Cancel pending queries. Their callbacks keep the router alive and would
+  // otherwise never be released.
+  router->CancelPending(nullptr, nullptr);
+
   // 1) Remove CefMessageRouterBrowserSide from the list.
   {
     base::AutoLock lock_scope(message_router_lock_);
