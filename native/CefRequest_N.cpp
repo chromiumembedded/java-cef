@@ -16,6 +16,14 @@ CefRefPtr<CefRequest> GetSelf(jlong self) {
   return reinterpret_cast<CefRequest*>(self);
 }
 
+// CEF does not allow changes to a read-only request.
+CefRefPtr<CefRequest> GetWritableSelf(jlong self) {
+  CefRefPtr<CefRequest> request = GetSelf(self);
+  if (request && request->IsReadOnly())
+    return nullptr;
+  return request;
+}
+
 }  // namespace
 
 JNIEXPORT jobject JNICALL
@@ -67,7 +75,7 @@ Java_org_cef_network_CefRequest_1N_N_1SetURL(JNIEnv* env,
                                              jobject obj,
                                              jlong self,
                                              jstring jurl) {
-  CefRefPtr<CefRequest> request = GetSelf(self);
+  CefRefPtr<CefRequest> request = GetWritableSelf(self);
   if (!request)
     return;
   // CEF requires a non-empty URL.
@@ -83,7 +91,7 @@ Java_org_cef_network_CefRequest_1N_N_1SetReferrer(JNIEnv* env,
                                                   jlong self,
                                                   jstring jurl,
                                                   jobject jpolicy) {
-  CefRefPtr<CefRequest> request = GetSelf(self);
+  CefRefPtr<CefRequest> request = GetWritableSelf(self);
   if (!request)
     return;
 
@@ -205,7 +213,7 @@ Java_org_cef_network_CefRequest_1N_N_1SetMethod(JNIEnv* env,
                                                 jobject obj,
                                                 jlong self,
                                                 jstring jmethod) {
-  CefRefPtr<CefRequest> request = GetSelf(self);
+  CefRefPtr<CefRequest> request = GetWritableSelf(self);
   if (!request)
     return;
   // CEF requires a non-empty method.
@@ -234,7 +242,7 @@ Java_org_cef_network_CefRequest_1N_N_1SetPostData(JNIEnv* env,
                                                   jobject obj,
                                                   jlong self,
                                                   jobject jpostData) {
-  CefRefPtr<CefRequest> request = GetSelf(self);
+  CefRefPtr<CefRequest> request = GetWritableSelf(self);
   if (!request)
     return;
   // CEF requires non-null post data.
@@ -267,7 +275,7 @@ Java_org_cef_network_CefRequest_1N_N_1SetHeaderByName(JNIEnv* env,
                                                       jstring jname,
                                                       jstring jvalue,
                                                       jboolean joverride) {
-  CefRefPtr<CefRequest> request = GetSelf(self);
+  CefRefPtr<CefRequest> request = GetWritableSelf(self);
   if (!request)
     return;
   // CEF requires a non-empty header name.
@@ -296,7 +304,7 @@ Java_org_cef_network_CefRequest_1N_N_1SetHeaderMap(JNIEnv* env,
                                                    jobject obj,
                                                    jlong self,
                                                    jobject jheaderMap) {
-  CefRefPtr<CefRequest> request = GetSelf(self);
+  CefRefPtr<CefRequest> request = GetWritableSelf(self);
   if (!request)
     return;
   CefRequest::HeaderMap headerMap;
@@ -312,7 +320,7 @@ Java_org_cef_network_CefRequest_1N_N_1Set(JNIEnv* env,
                                           jstring jmethod,
                                           jobject jpostData,
                                           jobject jheaderMap) {
-  CefRefPtr<CefRequest> request = GetSelf(self);
+  CefRefPtr<CefRequest> request = GetWritableSelf(self);
   if (!request)
     return;
 
@@ -348,7 +356,7 @@ Java_org_cef_network_CefRequest_1N_N_1SetFlags(JNIEnv* env,
                                                jobject obj,
                                                jlong self,
                                                jint jflags) {
-  CefRefPtr<CefRequest> request = GetSelf(self);
+  CefRefPtr<CefRequest> request = GetWritableSelf(self);
   if (!request)
     return;
   request->SetFlags((int)jflags);
@@ -369,7 +377,7 @@ Java_org_cef_network_CefRequest_1N_N_1SetFirstPartyForCookies(JNIEnv* env,
                                                               jobject obj,
                                                               jlong self,
                                                               jstring jcookie) {
-  CefRefPtr<CefRequest> request = GetSelf(self);
+  CefRefPtr<CefRequest> request = GetWritableSelf(self);
   if (!request)
     return;
   request->SetFirstPartyForCookies(GetJNIString(env, jcookie));

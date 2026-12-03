@@ -17,6 +17,14 @@ CefRefPtr<CefResponse> GetSelf(jlong self) {
   return reinterpret_cast<CefResponse*>(self);
 }
 
+// CEF does not allow changes to a read-only response.
+CefRefPtr<CefResponse> GetWritableSelf(jlong self) {
+  CefRefPtr<CefResponse> response = GetSelf(self);
+  if (response && response->IsReadOnly())
+    return nullptr;
+  return response;
+}
+
 }  // namespace
 
 JNIEXPORT jobject JNICALL
@@ -58,7 +66,7 @@ Java_org_cef_network_CefResponse_1N_N_1SetError(JNIEnv* env,
                                                 jobject obj,
                                                 jlong self,
                                                 jobject jerrorCode) {
-  CefRefPtr<CefResponse> response = GetSelf(self);
+  CefRefPtr<CefResponse> response = GetWritableSelf(self);
   if (!response)
     return;
 
@@ -82,7 +90,7 @@ Java_org_cef_network_CefResponse_1N_N_1SetStatus(JNIEnv* env,
                                                  jobject obj,
                                                  jlong self,
                                                  jint jstatus) {
-  CefRefPtr<CefResponse> response = GetSelf(self);
+  CefRefPtr<CefResponse> response = GetWritableSelf(self);
   if (!response)
     return;
   return response->SetStatus(jstatus);
@@ -103,7 +111,7 @@ Java_org_cef_network_CefResponse_1N_N_1SetStatusText(JNIEnv* env,
                                                      jobject obj,
                                                      jlong self,
                                                      jstring jstatus) {
-  CefRefPtr<CefResponse> response = GetSelf(self);
+  CefRefPtr<CefResponse> response = GetWritableSelf(self);
   if (!response)
     return;
   response->SetStatusText(GetJNIString(env, jstatus));
@@ -124,7 +132,7 @@ Java_org_cef_network_CefResponse_1N_N_1SetMimeType(JNIEnv* env,
                                                    jobject obj,
                                                    jlong self,
                                                    jstring jmimeType) {
-  CefRefPtr<CefResponse> response = GetSelf(self);
+  CefRefPtr<CefResponse> response = GetWritableSelf(self);
   if (!response)
     return;
   response->SetMimeType(GetJNIString(env, jmimeType));
@@ -145,7 +153,7 @@ Java_org_cef_network_CefResponse_1N_N_1SetCharset(JNIEnv* env,
                                                   jobject obj,
                                                   jlong self,
                                                   jstring charset) {
-  CefRefPtr<CefResponse> response = GetSelf(self);
+  CefRefPtr<CefResponse> response = GetWritableSelf(self);
   if (!response)
     return;
   response->SetCharset(GetJNIString(env, charset));
@@ -173,7 +181,7 @@ Java_org_cef_network_CefResponse_1N_N_1SetHeaderByName(JNIEnv* env,
                                                        jstring jname,
                                                        jstring jvalue,
                                                        jboolean joverride) {
-  CefRefPtr<CefResponse> response = GetSelf(self);
+  CefRefPtr<CefResponse> response = GetWritableSelf(self);
   if (!response)
     return;
   // CEF requires a non-empty header name.
@@ -203,7 +211,7 @@ Java_org_cef_network_CefResponse_1N_N_1SetHeaderMap(JNIEnv* env,
                                                     jobject obj,
                                                     jlong self,
                                                     jobject jheaderMap) {
-  CefRefPtr<CefResponse> response = GetSelf(self);
+  CefRefPtr<CefResponse> response = GetWritableSelf(self);
   if (!response)
     return;
 
