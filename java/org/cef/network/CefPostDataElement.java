@@ -88,12 +88,6 @@ public abstract class CefPostDataElement {
     }
 
     public String toString(String mimeType) {
-        int bytesCnt = getBytesCount();
-        byte[] bytes = null;
-        if (bytesCnt > 0) {
-            bytes = new byte[bytesCnt];
-        }
-
         boolean asText = false;
         if (mimeType != null) {
             if (mimeType.startsWith("text/"))
@@ -109,6 +103,9 @@ public abstract class CefPostDataElement {
         String returnValue = "";
 
         if (getType() == Type.PDE_TYPE_BYTES) {
+            // CEF supports byte access only for byte elements.
+            int bytesCnt = getBytesCount();
+            byte[] bytes = new byte[bytesCnt];
             int setBytes = getBytes(bytes.length, bytes);
             returnValue += "    Content-Length: " + bytesCnt + "\n";
             if (asText) {
