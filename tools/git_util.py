@@ -13,7 +13,8 @@ git_exe = 'git'
 
 def is_checkout(path):
   """ Returns true if the path represents a git checkout. """
-  return os.path.isdir(os.path.join(path, '.git'))
+  # .git is a file in linked worktrees and submodules.
+  return os.path.exists(os.path.join(path, '.git'))
 
 
 def get_hash(path='.', branch='HEAD'):
