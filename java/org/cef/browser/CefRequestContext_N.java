@@ -17,6 +17,7 @@ class CefRequestContext_N extends CefRequestContext implements CefNative {
     private long N_CefHandle = 0;
     private static CefRequestContext_N globalInstance = null;
     private CefRequestContextHandler handler = null;
+    private final Object disposeLock_ = new Object();
 
     @Override
     public void setNativeRef(String identifer, long nativeRef) {
@@ -59,12 +60,17 @@ class CefRequestContext_N extends CefRequestContext implements CefNative {
         return result;
     }
 
+    // The browser that uses this context also disposes it when it closes, on a
+    // different thread than the application may use. Serialize the calls so
+    // that the native reference is released only once.
     @Override
     public void dispose() {
-        try {
-            N_CefRequestContext_DTOR();
-        } catch (UnsatisfiedLinkError ule) {
-            ule.printStackTrace();
+        synchronized (disposeLock_) {
+            try {
+                N_CefRequestContext_DTOR();
+            } catch (UnsatisfiedLinkError ule) {
+                ule.printStackTrace();
+            }
         }
     }
 
