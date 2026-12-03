@@ -20,6 +20,8 @@
 #include "include/cef_response.h"
 #include "include/wrapper/cef_message_router.h"
 
+#include "context.h"
+
 //
 // --------
 // OVERVIEW
@@ -423,7 +425,13 @@ struct SetCefForJNIObjectHelper {
   }
 
   static inline void AddRef(CefBaseRefCounted* obj) { obj->AddRef(); }
-  static inline void Release(CefBaseRefCounted* obj) { obj->Release(); }
+  static inline void Release(CefBaseRefCounted* obj) {
+    // Java objects can be disposed or finalized after CEF has shut down. The
+    // reference can no longer be released safely, so leak it.
+    if (!Context::GetInstance())
+      return;
+    obj->Release();
+  }
 
   template <class T>
   static inline T* Get(CefRefPtr<T> obj) {

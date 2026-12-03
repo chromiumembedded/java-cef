@@ -28,6 +28,8 @@ Java_org_cef_callback_CefJSDialogCallback_1N_N_1Continue(JNIEnv* env,
                                                          jlong self,
                                                          jboolean jsuccess,
                                                          jstring juser_input) {
+  // May be called from finalize() after shutdown.
+  JNI_REQUIRE_CEF_ALIVE_OR_RETURN();
   CefRefPtr<CefJSDialogCallback> callback = GetSelf(self);
   if (!callback)
     return;
