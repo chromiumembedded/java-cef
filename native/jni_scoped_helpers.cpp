@@ -183,7 +183,7 @@ jobject NewJNITransitionType(JNIEnv* env,
 
   if (result) {
     const int qualifiers = (transitionType & TT_QUALIFIER_MASK);
-    JNI_CALL_VOID_METHOD(env, result, "addQualifiers", "(I)V", qualifiers);
+    JNI_CALL_VOID_METHOD(env, result, "setQualifiers", "(I)V", qualifiers);
   }
 
   return result.Release();

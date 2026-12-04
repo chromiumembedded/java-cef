@@ -134,6 +134,15 @@ public abstract class CefRequest {
         }
 
         /**
+         * Replaces the qualifiers with the qualifiers of one request. Called from
+         * native code, because each constant is shared by all requests with the
+         * same source.
+         */
+        private void setQualifiers(int flags) {
+            value = getSource() | (flags & 0xFFFFFF00);
+        }
+
+        /**
          * Returns the qualifier part of the enum as integer.
          * @return Integer representation of the set qualifiers.
          */
