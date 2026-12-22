@@ -15,18 +15,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeMap;
 
-// Regression test: CefRequestContext.setPreference() with a java.util.Map
-// value must store the map's contents. GetCefValueFromJNIMap() used to build
-// a populated CefDictionaryValue and then return a new, empty (type NULL)
-// CefValue without attaching it, so setting a dictionary-typed preference
-// from a Map always failed.
+// Regression tests for the values passed to CefRequestContext.setPreference().
 @ExtendWith(TestSetupExtension.class)
 class RequestContextMapPreferenceTest {
     private static final String TEST_URL = "https://jcef.test/map_preference.html";
     private static final String CONTENT = "<html><body>Map preference</body></html>";
     private static final String SENTINEL_KEY = "jcef_map_preference_test";
+    // A harmless boolean preference that has its default value.
+    private static final String BOOLEAN_PREF = "enable_do_not_track";
 
+    // A java.util.Map value must store the map's contents.
+    // GetCefValueFromJNIMap() used to build a populated CefDictionaryValue and
+    // then return a new, empty (type NULL) CefValue without attaching it, so
+    // setting a dictionary-typed preference from a Map always failed.
     @Test
     @SuppressWarnings("unchecked")
     void setPreferenceStoresMapContents() {
@@ -85,6 +88,77 @@ class RequestContextMapPreferenceTest {
         assertTrue(readBack[0] instanceof Map, "read back " + readBack[0]);
         assertEquals("value", ((Map<String, Object>) readBack[0]).get(SENTINEL_KEY),
                 "map contents were dropped by setPreference(" + prefName[0] + ")");
+    }
+
+    // A null value restores the preference to its default value.
+    @Test
+    void setPreferenceNullRestoresDefault() {
+        String[] prefName = {null};
+        Object[] defaultValue = {null};
+        String[] setError = {"not run"};
+        Object[] changed = {null};
+        String[] resetError = {"not run"};
+        Object[] reset = {null};
+        boolean[] resetIsDefault = {false};
+
+        TestFrame frame = new TestFrame() {
+            @Override
+            protected void setupTest() {
+                addResource(TEST_URL, CONTENT, "text/html");
+                createBrowser(TEST_URL, true /* useOSR */);
+                super.setupTest();
+            }
+
+            @Override
+            public void onAfterCreated(CefBrowser browser) {
+                super.onAfterCreated(browser);
+                CefRequestContext context = CefRequestContext.getGlobalContext();
+                try {
+                    prefName[0] = findDefaultBoolean(context);
+                    if (prefName[0] == null) return;
+                    defaultValue[0] = context.getPreference(prefName[0]);
+                    try {
+                        setError[0] =
+                                context.setPreference(prefName[0], !(Boolean) defaultValue[0]);
+                        changed[0] = context.getPreference(prefName[0]);
+                    } finally {
+                        resetError[0] = context.setPreference(prefName[0], null);
+                        reset[0] = context.getPreference(prefName[0]);
+                        resetIsDefault[0] = !flatten(context.getAllPreferences(false), "")
+                                                     .containsKey(prefName[0]);
+                    }
+                } finally {
+                    terminateTest();
+                }
+            }
+        };
+
+        frame.awaitCompletion();
+
+        assertNotNull(prefName[0], "no settable boolean preference with its default value");
+        assertEquals(null, setError[0], "setPreference(" + prefName[0] + ") failed");
+        assertEquals(!(Boolean) defaultValue[0], changed[0]);
+        assertEquals(null, resetError[0], "setPreference(" + prefName[0] + ", null) failed");
+        assertEquals(defaultValue[0], reset[0]);
+        assertTrue(resetIsDefault[0], prefName[0] + " is not at its default value");
+    }
+
+    // Returns BOOLEAN_PREF if it is settable and has its default value, or else
+    // any such boolean preference.
+    private static String findDefaultBoolean(CefRequestContext context) {
+        Map<String, Object> changed = flatten(context.getAllPreferences(false), "");
+        Map<String, Object> all = new TreeMap<>(flatten(context.getAllPreferences(true), ""));
+        if (all.get(BOOLEAN_PREF) instanceof Boolean && !changed.containsKey(BOOLEAN_PREF)
+                && context.canSetPreference(BOOLEAN_PREF)) {
+            return BOOLEAN_PREF;
+        }
+        for (Map.Entry<String, Object> e : all.entrySet()) {
+            if (e.getValue() instanceof Boolean && !changed.containsKey(e.getKey())
+                    && context.canSetPreference(e.getKey())) {
+                return e.getKey();
+            }
+        }
+        return null;
     }
 
     // getAllPreferences() returns preferences nested by dotted-name segment;

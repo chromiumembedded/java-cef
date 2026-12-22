@@ -160,9 +160,13 @@ Java_org_cef_browser_CefRequestContext_1N_N_1SetPreference(JNIEnv* env,
     return NewJNIString(env, "no request context");
 
   CefString name = GetJNIString(env, jname);
-  CefRefPtr<CefValue> value = GetCefValueFromJNIObject(env, jvalue);
-  if (!value)
-    return NewJNIString(env, "no value to set");
+  // A null value restores the preference to its default value.
+  CefRefPtr<CefValue> value;
+  if (jvalue) {
+    value = GetCefValueFromJNIObject(env, jvalue);
+    if (!value)
+      return NewJNIString(env, "no value to set");
+  }
 
   CefString error;
   bool result = context->SetPreference(name, value, error);
