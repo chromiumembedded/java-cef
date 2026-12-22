@@ -4,10 +4,7 @@
 
 #include "CefCookieManager_N.h"
 
-#include "include/base/cef_callback.h"
 #include "include/cef_cookie.h"
-#include "include/cef_task.h"
-#include "include/wrapper/cef_closure_task.h"
 
 #include "completion_callback.h"
 #include "cookie_visitor.h"
@@ -105,9 +102,14 @@ Java_org_cef_network_CefCookieManager_1N_N_1VisitUrlCookies(
   if (!manager || !jvisitor)
     return JNI_FALSE;
 
+  // CEF requires a non-empty URL.
+  CefString url = GetJNIString(env, jurl);
+  if (url.empty())
+    return JNI_FALSE;
+
   CefRefPtr<CefCookieVisitor> visitor = new CookieVisitor(env, jvisitor);
-  bool result = manager->VisitUrlCookies(
-      GetJNIString(env, jurl), (jincludeHttpOnly != JNI_FALSE), visitor);
+  bool result =
+      manager->VisitUrlCookies(url, (jincludeHttpOnly != JNI_FALSE), visitor);
   return result ? JNI_TRUE : JNI_FALSE;
 }
 
@@ -121,15 +123,13 @@ Java_org_cef_network_CefCookieManager_1N_N_1SetCookie(JNIEnv* env,
   if (!manager)
     return JNI_FALSE;
 
-  // The method CefCookieManager::SetCookie must be called on the IO thread.
-  // We ignore its return value and return the result of the PostTask event to
-  // java instead.
+  // CEF requires a non-empty URL.
+  CefString url = GetJNIString(env, jurl);
+  if (url.empty())
+    return JNI_FALSE;
+
   // TODO(JCEF): Expose the callback object.
-  bool result = CefPostTask(
-      TID_IO, base::BindOnce(base::IgnoreResult(&CefCookieManager::SetCookie),
-                             manager.get(), GetJNIString(env, jurl),
-                             GetJNICookie(env, jcookie),
-                             CefRefPtr<CefSetCookieCallback>()));
+  bool result = manager->SetCookie(url, GetJNICookie(env, jcookie), nullptr);
   return result ? JNI_TRUE : JNI_FALSE;
 }
 
@@ -143,16 +143,9 @@ Java_org_cef_network_CefCookieManager_1N_N_1DeleteCookies(JNIEnv* env,
   if (!manager)
     return JNI_FALSE;
 
-  // The method CefCookieManager::DeleteCookies must be called on the IO thread.
-  // We ignore its return value and return the result of the PostTask event to
-  // java instead.
   // TODO(JCEF): Expose the callback object.
-  bool result = CefPostTask(
-      TID_IO,
-      base::BindOnce(base::IgnoreResult(&CefCookieManager::DeleteCookies),
-                     manager.get(), GetJNIString(env, jurl),
-                     GetJNIString(env, jcookieName),
-                     CefRefPtr<CefDeleteCookiesCallback>()));
+  bool result = manager->DeleteCookies(GetJNIString(env, jurl),
+                                       GetJNIString(env, jcookieName), nullptr);
   return result ? JNI_TRUE : JNI_FALSE;
 }
 
