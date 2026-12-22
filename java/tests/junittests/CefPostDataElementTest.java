@@ -6,6 +6,7 @@ package tests.junittests;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.cef.network.CefPostDataElement;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,24 @@ class CefPostDataElementTest {
         byte[] out = new byte[2];
         assertEquals(2, element.getBytes(1024 * 1024, out));
         assertArrayEquals(new byte[] {1, 2}, out);
+        element.dispose();
+    }
+
+    @Test
+    void toStringHandlesEmptyBytes() {
+        CefPostDataElement element = CefPostDataElement.create();
+        element.setToBytes(0, new byte[0]);
+        assertEquals(CefPostDataElement.Type.PDE_TYPE_BYTES, element.getType());
+        assertTrue(element.toString().contains("Content-Length: 0"));
+        element.dispose();
+    }
+
+    @Test
+    void toStringHandlesFileAndEmptyElements() {
+        CefPostDataElement element = CefPostDataElement.create();
+        assertEquals("", element.toString());
+        element.setToFile("/no/such/upload.bin");
+        assertTrue(element.toString().contains("/no/such/upload.bin"));
         element.dispose();
     }
 }
