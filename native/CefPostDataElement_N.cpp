@@ -19,6 +19,14 @@ CefRefPtr<CefPostDataElement> GetSelf(jlong self) {
   return reinterpret_cast<CefPostDataElement*>(self);
 }
 
+// CEF does not allow changes to a read-only post data element.
+CefRefPtr<CefPostDataElement> GetWritableSelf(jlong self) {
+  CefRefPtr<CefPostDataElement> dataElement = GetSelf(self);
+  if (dataElement && dataElement->IsReadOnly())
+    return nullptr;
+  return dataElement;
+}
+
 }  // namespace
 
 JNIEXPORT jobject JNICALL
@@ -49,7 +57,7 @@ JNIEXPORT void JNICALL
 Java_org_cef_network_CefPostDataElement_1N_N_1SetToEmpty(JNIEnv* env,
                                                          jobject obj,
                                                          jlong self) {
-  CefRefPtr<CefPostDataElement> dataElement = GetSelf(self);
+  CefRefPtr<CefPostDataElement> dataElement = GetWritableSelf(self);
   if (!dataElement)
     return;
   dataElement->SetToEmpty();
@@ -60,7 +68,7 @@ Java_org_cef_network_CefPostDataElement_1N_N_1SetToFile(JNIEnv* env,
                                                         jobject obj,
                                                         jlong self,
                                                         jstring jfilename) {
-  CefRefPtr<CefPostDataElement> dataElement = GetSelf(self);
+  CefRefPtr<CefPostDataElement> dataElement = GetWritableSelf(self);
   if (!dataElement)
     return;
   // CEF requires a non-empty file name.
@@ -76,7 +84,7 @@ Java_org_cef_network_CefPostDataElement_1N_N_1SetToBytes(JNIEnv* env,
                                                          jlong self,
                                                          jint jsize,
                                                          jbyteArray jbytes) {
-  CefRefPtr<CefPostDataElement> dataElement = GetSelf(self);
+  CefRefPtr<CefPostDataElement> dataElement = GetWritableSelf(self);
   if (!dataElement)
     return;
 

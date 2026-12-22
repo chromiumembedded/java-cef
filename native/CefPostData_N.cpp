@@ -17,6 +17,14 @@ CefRefPtr<CefPostData> GetSelf(jlong self) {
   return reinterpret_cast<CefPostData*>(self);
 }
 
+// CEF does not allow changes to a read-only post data object.
+CefRefPtr<CefPostData> GetWritableSelf(jlong self) {
+  CefRefPtr<CefPostData> postData = GetSelf(self);
+  if (postData && postData->IsReadOnly())
+    return nullptr;
+  return postData;
+}
+
 }  // namespace
 
 JNIEXPORT jobject JNICALL
@@ -77,7 +85,7 @@ Java_org_cef_network_CefPostData_1N_N_1RemoveElement(JNIEnv* env,
                                                      jobject obj,
                                                      jlong self,
                                                      jobject jelement) {
-  CefRefPtr<CefPostData> postData = GetSelf(self);
+  CefRefPtr<CefPostData> postData = GetWritableSelf(self);
   if (!postData)
     return JNI_FALSE;
 
@@ -96,7 +104,7 @@ Java_org_cef_network_CefPostData_1N_N_1AddElement(JNIEnv* env,
                                                   jobject obj,
                                                   jlong self,
                                                   jobject jelement) {
-  CefRefPtr<CefPostData> postData = GetSelf(self);
+  CefRefPtr<CefPostData> postData = GetWritableSelf(self);
   if (!postData)
     return JNI_FALSE;
 
@@ -114,7 +122,7 @@ JNIEXPORT void JNICALL
 Java_org_cef_network_CefPostData_1N_N_1RemoveElements(JNIEnv* env,
                                                       jobject obj,
                                                       jlong self) {
-  CefRefPtr<CefPostData> postData = GetSelf(self);
+  CefRefPtr<CefPostData> postData = GetWritableSelf(self);
   if (!postData)
     return;
   postData->RemoveElements();
