@@ -8,6 +8,7 @@
 #include <jni.h>
 
 #include <string>
+#include <vector>
 
 #include "include/cef_auth_callback.h"
 #include "include/cef_browser.h"
@@ -767,6 +768,21 @@ class ScopedJNIMenuModel : public ScopedJNIObject<CefMenuModel> {
  public:
   // |obj| must be non-nullptr.
   ScopedJNIMenuModel(JNIEnv* env, CefRefPtr<CefMenuModel> obj);
+  ~ScopedJNIMenuModel() override;
+
+  // Invalidate the Java object on destruction, together with the submenu
+  // objects created on this thread while this object exists. Hides the
+  // non-virtual ScopedJNIObject::SetTemporary(), so call it on this type.
+  void SetTemporary();
+
+  // Returns a new Java object for |submenu|, or nullptr if |submenu| is
+  // nullptr. It is invalidated with the current temporary model, if any.
+  static jobject NewSubMenu(JNIEnv* env, CefRefPtr<CefMenuModel> submenu);
+
+ private:
+  ScopedJNIMenuModel* previous_ = nullptr;
+  bool tracking_ = false;
+  std::vector<jobject> submenus_;
 };
 
 // JNI CefMessageRouter object.

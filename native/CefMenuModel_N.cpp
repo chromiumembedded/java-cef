@@ -101,8 +101,7 @@ Java_org_cef_callback_CefMenuModel_1N_N_1AddSubMenu(JNIEnv* env,
     return nullptr;
   CefRefPtr<CefMenuModel> subMenu =
       menuModel->AddSubMenu(jcommand_id, GetJNIString(env, jlabel));
-  ScopedJNIMenuModel jmenuModel(env, subMenu);
-  return jmenuModel.Release();
+  return ScopedJNIMenuModel::NewSubMenu(env, subMenu);
 }
 
 JNIEXPORT jboolean JNICALL
@@ -176,8 +175,7 @@ Java_org_cef_callback_CefMenuModel_1N_N_1InsertSubMenuAt(JNIEnv* env,
     return nullptr;
   CefRefPtr<CefMenuModel> subMenu = menuModel->InsertSubMenuAt(
       jindex, jcommand_id, GetJNIString(env, jlabel));
-  ScopedJNIMenuModel jmenuModel(env, subMenu);
-  return jmenuModel.Release();
+  return ScopedJNIMenuModel::NewSubMenu(env, subMenu);
 }
 
 JNIEXPORT jboolean JNICALL
@@ -383,8 +381,7 @@ Java_org_cef_callback_CefMenuModel_1N_N_1GetSubMenu(JNIEnv* env,
     return nullptr;
 
   CefRefPtr<CefMenuModel> subMenu = menuModel->GetSubMenu(jcommand_id);
-  ScopedJNIMenuModel jmenuModel(env, subMenu);
-  return jmenuModel.Release();
+  return ScopedJNIMenuModel::NewSubMenu(env, subMenu);
 }
 
 JNIEXPORT jobject JNICALL
@@ -397,8 +394,7 @@ Java_org_cef_callback_CefMenuModel_1N_N_1GetSubMenuAt(JNIEnv* env,
     return nullptr;
 
   CefRefPtr<CefMenuModel> subMenu = menuModel->GetSubMenuAt(jindex);
-  ScopedJNIMenuModel jmenuModel(env, subMenu);
-  return jmenuModel.Release();
+  return ScopedJNIMenuModel::NewSubMenu(env, subMenu);
 }
 
 JNIEXPORT jboolean JNICALL
