@@ -163,6 +163,7 @@ class BrowserFocusTest {
             addResource(URL, PAGE, "text/html");
             addResource(secondUrl,
                     PAGE.replace("'READY'", "'SECOND_READY'")
+                            .replace("'CLICKED'", "'SECOND_CLICKED'")
                             .replace("'INPUT:'", "'SECOND_INPUT:'"),
                     "text/html");
             browser_ = client_.createBrowser(URL, false, false);
@@ -191,7 +192,8 @@ class BrowserFocusTest {
         }
 
         void focus(Robot robot, CefBrowser browser, int sequence) throws Exception {
-            click(robot, browser.getUIComponent());
+            clickUntilReceived(robot, browser.getUIComponent(),
+                    expect(browser == second ? "SECOND_CLICKED" : "CLICKED"));
             SwingUtilities.invokeAndWait(() -> {
                 browser.getUIComponent().requestFocusInWindow();
                 browser.setFocus(true);
@@ -240,6 +242,21 @@ class BrowserFocusTest {
         robot.waitForIdle();
     }
 
+    // A DOM click proves that navigation paint holding no longer blocks native input.
+    private static void clickUntilReceived(
+            Robot robot, Component component, CompletableFuture<String> clicked) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (true) {
+            click(robot, component);
+            try {
+                clicked.get(100, TimeUnit.MILLISECONDS);
+                return;
+            } catch (TimeoutException notActiveYet) {
+                if (System.nanoTime() >= deadline) throw notActiveYet;
+            }
+        }
+    }
+
     private static void type(Robot robot, int code) {
         try {
             robot.keyPress(code);
@@ -257,17 +274,7 @@ class BrowserFocusTest {
         SwingUtilities.invokeAndWait(() -> created.set(new FocusFrame()));
         try (FocusFrame frame = created.get()) {
             frame.expect("READY").get(10, TimeUnit.SECONDS);
-            // A DOM click proves that navigation paint holding no longer blocks native input.
-            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-            while (true) {
-                click(robot, frame.browser_.getUIComponent());
-                try {
-                    frame.expect("CLICKED").get(100, TimeUnit.MILLISECONDS);
-                    break;
-                } catch (TimeoutException notActiveYet) {
-                    if (System.nanoTime() >= deadline) throw notActiveYet;
-                }
-            }
+            clickUntilReceived(robot, frame.browser_.getUIComponent(), frame.expect("CLICKED"));
             CompletableFuture<String> firstInput = frame.expect("INPUT:a");
             type(robot, KeyEvent.VK_A);
             firstInput.get(10, TimeUnit.SECONDS);
