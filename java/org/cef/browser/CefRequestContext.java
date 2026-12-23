@@ -103,6 +103,13 @@ public abstract class CefRequestContext {
      * value is set successfully, an error string otherwise. If |value| is NULL the
      * preference will be restored to its default value. If setting the preference
      * fails then a detailed description of the problem will be returned.
+     * <p>
+     * |value| can be a Boolean, Integer, finite Double, String, direct non-empty ByteBuffer, Map or
+     * List. The keys of a Map must be non-empty strings. Maps and lists can contain null and can be
+     * nested up to 100 levels deep. If any part of |value| breaks these rules or cannot be read,
+     * nothing is set. The error string then names the problem and its key or list index, such as
+     * {@code unsupported type java.lang.Long at key "size"}.
+     * <p>
      * This method must be called on the browser process UI thread, otherwise it will always return
      * an error string.
      */

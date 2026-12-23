@@ -6,6 +6,7 @@
 
 #include <jawt.h>
 #include <algorithm>
+#include <cmath>
 
 #include "jni_scoped_helpers.h"
 
@@ -16,6 +17,44 @@ namespace {
 JavaVM* g_jvm = nullptr;
 
 jobject g_javaClassLoader = nullptr;
+
+// Nesting limit for maps and lists passed from Java. It stops the conversion of
+// a map or list that contains itself.
+constexpr int kMaxValueDepth = 100;
+
+// Calls a method without arguments that returns an object. Returns false if it
+// throws. The exception is printed and cleared, as in JNI_CALL_METHOD, but
+// there the caller cannot tell it from a null result.
+bool CallJNIObjectMethod(JNIEnv* env,
+                         jobject obj,
+                         const char* method_name,
+                         const char* sig,
+                         ScopedJNIObjectResult& result) {
+  ScopedJNIClass cls(env, env->GetObjectClass(obj));
+  jmethodID method = env->GetMethodID(cls, method_name, sig);
+  if (method)
+    result = env->CallObjectMethod(obj, method);
+  if (env->ExceptionCheck()) {
+    env->ExceptionDescribe();
+    env->ExceptionClear();
+    return false;
+  }
+  return true;
+}
+
+// Sets the error text of a failed conversion.
+CefRefPtr<CefValue> Fail(CefString& error, const std::string& text) {
+  error = text;
+  return nullptr;
+}
+
+// Returns the name of the class of |obj| for an error text.
+std::string GetJNITypeName(JNIEnv* env, jobject obj) {
+  ScopedJNIClass cls(env, env->GetObjectClass(obj));
+  ScopedJNIStringResult name(env);
+  JNI_CALL_METHOD(env, cls, "getName", "()Ljava/lang/String;", Object, name);
+  return name.GetCefString().ToString();
+}
 
 }  // namespace
 
@@ -324,27 +363,35 @@ CefMessageRouterConfig GetJNIMessageRouterConfig(JNIEnv* env, jobject jConfig) {
   return config;
 }
 
-CefRefPtr<CefValue> GetCefValueFromJNIObject(JNIEnv* env, jobject obj) {
+CefRefPtr<CefValue> GetCefValueFromJNIObject(JNIEnv* env,
+                                             jobject obj,
+                                             CefString& error,
+                                             int depth) {
   if (!obj)
-    return nullptr;
+    return Fail(error, "no value to set");
+  if (depth > kMaxValueDepth)
+    return Fail(error, "nested more than " + std::to_string(kMaxValueDepth) +
+                           " levels");
 
   if (env->IsInstanceOf(obj, ScopedJNIClass(env, "java/lang/Boolean"))) {
     return GetCefValueFromJNIBoolean(env, obj);
   } else if (env->IsInstanceOf(obj, ScopedJNIClass(env, "java/lang/Integer"))) {
     return GetCefValueFromJNIInteger(env, obj);
   } else if (env->IsInstanceOf(obj, ScopedJNIClass(env, "java/lang/Double"))) {
+    error = "Double is NaN or infinite";  // If this fails.
     return GetCefValueFromJNIDouble(env, obj);
   } else if (env->IsInstanceOf(obj, ScopedJNIClass(env, "java/lang/String"))) {
     return GetCefValueFromJNIString(env, obj);
   } else if (env->IsInstanceOf(obj,
                                ScopedJNIClass(env, "java/nio/ByteBuffer"))) {
+    error = "ByteBuffer is not direct or is empty";  // If this fails.
     return GetCefValueFromJNIByteBuffer(env, obj);
   } else if (env->IsInstanceOf(obj, ScopedJNIClass(env, "java/util/Map"))) {
-    return GetCefValueFromJNIMap(env, obj);
+    return GetCefValueFromJNIMap(env, obj, error, depth);
   } else if (env->IsInstanceOf(obj, ScopedJNIClass(env, "java/util/List"))) {
-    return GetCefValueFromJNIList(env, obj);
+    return GetCefValueFromJNIList(env, obj, error, depth);
   } else {
-    return nullptr;
+    return Fail(error, "unsupported type " + GetJNITypeName(env, obj));
   }
 }
 
@@ -361,8 +408,11 @@ CefRefPtr<CefValue> GetCefValueFromJNIInteger(JNIEnv* env, const jobject& obj) {
 }
 
 CefRefPtr<CefValue> GetCefValueFromJNIDouble(JNIEnv* env, const jobject& obj) {
+  const double number = GetJNIDouble(env, obj);
+  if (!std::isfinite(number))
+    return nullptr;
   CefRefPtr<CefValue> value = CefValue::Create();
-  value->SetDouble(GetJNIDouble(env, obj));
+  value->SetDouble(number);
   return value;
 }
 
@@ -374,44 +424,61 @@ CefRefPtr<CefValue> GetCefValueFromJNIString(JNIEnv* env, const jobject& obj) {
 
 CefRefPtr<CefValue> GetCefValueFromJNIByteBuffer(JNIEnv* env,
                                                  const jobject& obj) {
+  void* data = GetJNIByteBufferData(env, obj);
+  if (!data)
+    return nullptr;
   CefRefPtr<CefValue> value = CefValue::Create();
-  CefRefPtr<CefBinaryValue> binary = CefBinaryValue::Create(
-      GetJNIByteBufferData(env, obj), GetJNIByteBufferLength(env, obj));
+  CefRefPtr<CefBinaryValue> binary =
+      CefBinaryValue::Create(data, GetJNIByteBufferLength(env, obj));
   value->SetBinary(binary);
   return value;
 }
 
-CefRefPtr<CefValue> GetCefValueFromJNIMap(JNIEnv* env, const jobject& obj) {
+CefRefPtr<CefValue> GetCefValueFromJNIMap(JNIEnv* env,
+                                          const jobject& obj,
+                                          CefString& error,
+                                          int depth) {
   CefRefPtr<CefDictionaryValue> dict = CefDictionaryValue::Create();
 
   ScopedJNIObjectResult entrySet(env);
   JNI_CALL_METHOD(env, obj, "entrySet", "()Ljava/util/Set;", Object, entrySet);
+  // Use a copy, so that later changes to the map do not matter.
+  ScopedJNIObjectResult entries(env);
+  JNI_CALL_METHOD(env, entrySet, "toArray", "()[Ljava/lang/Object;", Object,
+                  entries);
+  if (!entries)
+    return Fail(error, "cannot read " + GetJNITypeName(env, obj));
 
-  ScopedJNIObjectResult iterator(env);
-  JNI_CALL_METHOD(env, entrySet, "iterator", "()Ljava/util/Iterator;", Object,
-                  iterator);
-
-  jboolean hasNext = JNI_FALSE;
-  JNI_CALL_METHOD(env, iterator, "hasNext", "()Z", Boolean, hasNext);
-
-  while (hasNext == JNI_TRUE) {
-    ScopedJNIObjectResult next(env);
-    JNI_CALL_METHOD(env, iterator, "next", "()Ljava/lang/Object;", Object,
-                    next);
-
+  const jobjectArray array = static_cast<jobjectArray>(entries.get());
+  const jsize length = env->GetArrayLength(array);
+  for (jsize i = 0; i < length; i++) {
+    ScopedJNIObjectLocal entry(env, env->GetObjectArrayElement(array, i));
     ScopedJNIObjectResult entryKey(env);
-    JNI_CALL_METHOD(env, next, "getKey", "()Ljava/lang/Object;", Object,
+    JNI_CALL_METHOD(env, entry, "getKey", "()Ljava/lang/Object;", Object,
                     entryKey);
+    // This lets null pass, also if getKey() failed. The key is then empty.
+    if (!env->IsInstanceOf(entryKey, ScopedJNIClass(env, "java/lang/String")))
+      return Fail(error,
+                  "map key is not a String: " + GetJNITypeName(env, entryKey));
     CefString key = GetJNIString(env, static_cast<jstring>(entryKey.get()));
+    if (key.empty())
+      return Fail(error, "map key is null, empty or unreadable");
 
     ScopedJNIObjectResult entryValue(env);
-    JNI_CALL_METHOD(env, next, "getValue", "()Ljava/lang/Object;", Object,
-                    entryValue);
-    jobject jvalue = entryValue.get();
-    CefRefPtr<CefValue> cef_value = GetCefValueFromJNIObject(env, jvalue);
+    CefRefPtr<CefValue> cef_value;
+    if (!CallJNIObjectMethod(env, entry, "getValue", "()Ljava/lang/Object;",
+                             entryValue)) {
+      error = "cannot read value";
+    } else if (entryValue) {
+      cef_value = GetCefValueFromJNIObject(env, entryValue, error, depth + 1);
+    } else {
+      // A new CefValue is null, like the Java value.
+      cef_value = CefValue::Create();
+    }
+    if (!cef_value)
+      return Fail(error,
+                  error.ToString() + " at key \"" + key.ToString() + "\"");
     dict->SetValue(key, cef_value);
-
-    JNI_CALL_METHOD(env, iterator, "hasNext", "()Z", Boolean, hasNext);
   }
 
   CefRefPtr<CefValue> value = CefValue::Create();
@@ -419,26 +486,30 @@ CefRefPtr<CefValue> GetCefValueFromJNIMap(JNIEnv* env, const jobject& obj) {
   return value;
 }
 
-CefRefPtr<CefValue> GetCefValueFromJNIList(JNIEnv* env, const jobject& obj) {
+CefRefPtr<CefValue> GetCefValueFromJNIList(JNIEnv* env,
+                                           const jobject& obj,
+                                           CefString& error,
+                                           int depth) {
   CefRefPtr<CefListValue> list = CefListValue::Create();
 
-  ScopedJNIObjectResult iterator(env);
-  JNI_CALL_METHOD(env, obj, "iterator", "()Ljava/util/Iterator;", Object,
-                  iterator);
+  // Use a copy, so that later changes to the list do not matter.
+  ScopedJNIObjectResult elements(env);
+  JNI_CALL_METHOD(env, obj, "toArray", "()[Ljava/lang/Object;", Object,
+                  elements);
+  if (!elements)
+    return Fail(error, "cannot read " + GetJNITypeName(env, obj));
 
-  jboolean hasNext = JNI_FALSE;
-  JNI_CALL_METHOD(env, iterator, "hasNext", "()Z", Boolean, hasNext);
-
-  long index = 0;
-  while (hasNext == JNI_TRUE) {
-    ScopedJNIObjectResult next(env);
-    JNI_CALL_METHOD(env, iterator, "next", "()Ljava/lang/Object;", Object,
-                    next);
-    jobject jvalue = next.get();
-    CefRefPtr<CefValue> cef_value = GetCefValueFromJNIObject(env, jvalue);
-    list->SetValue(index, cef_value);
-    index++;
-    JNI_CALL_METHOD(env, iterator, "hasNext", "()Z", Boolean, hasNext);
+  const jobjectArray array = static_cast<jobjectArray>(elements.get());
+  const jsize length = env->GetArrayLength(array);
+  for (jsize i = 0; i < length; i++) {
+    ScopedJNIObjectLocal element(env, env->GetObjectArrayElement(array, i));
+    // A new CefValue is null, like the Java value.
+    CefRefPtr<CefValue> cef_value =
+        element ? GetCefValueFromJNIObject(env, element, error, depth + 1)
+                : CefValue::Create();
+    if (!cef_value)
+      return Fail(error, error.ToString() + " at index " + std::to_string(i));
+    list->SetValue(i, cef_value);
   }
 
   CefRefPtr<CefValue> value = CefValue::Create();
