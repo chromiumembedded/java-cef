@@ -69,6 +69,7 @@ void LifeSpanHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
   if (SetCefForJNIObject(env, jbrowser, browser.get(), "CefBrowser")) {
     JNI_CALL_VOID_METHOD(env, handle_, "onAfterCreated",
                          "(Lorg/cef/browser/CefBrowser;)V", jbrowser);
+    JNI_CALL_VOID_METHOD(env, jbrowser, "notifyAfterCreated", "()V");
   }
 
   // Release the global ref added in CefBrowser_N::create.
