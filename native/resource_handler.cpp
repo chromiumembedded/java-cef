@@ -113,11 +113,14 @@ bool ResourceHandler::ReadResponse(void* data_out,
     jcallback.SetTemporary();
   }
 
-  jbyte* jbyte = env->GetByteArrayElements(jbytes, nullptr);
-  if (jbyte) {
-    memmove(data_out, jbyte,
-            (bytes_read < bytes_to_read ? bytes_read : bytes_to_read));
-    env->ReleaseByteArrayElements(jbytes, jbyte, JNI_ABORT);
+  // If nothing was read, |data_out| is left unchanged and CEF ignores it.
+  if (bytes_read > 0) {
+    jbyte* jbyte = env->GetByteArrayElements(jbytes, nullptr);
+    if (jbyte) {
+      memmove(data_out, jbyte,
+              (bytes_read < bytes_to_read ? bytes_read : bytes_to_read));
+      env->ReleaseByteArrayElements(jbytes, jbyte, JNI_ABORT);
+    }
   }
   env->DeleteLocalRef(jbytes);
 
