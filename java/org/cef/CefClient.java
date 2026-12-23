@@ -751,11 +751,11 @@ public class CefClient extends CefClientHandler
 
     @Override
     public Rectangle getViewRect(CefBrowser browser) {
-        if (browser == null) return new Rectangle(0, 0, 0, 0);
+        if (browser == null) return new Rectangle(0, 0, 1, 1);
 
         CefRenderHandler realHandler = browser.getRenderHandler();
         if (realHandler != null) return realHandler.getViewRect(browser);
-        return new Rectangle(0, 0, 0, 0);
+        return new Rectangle(0, 0, 1, 1);
     }
 
     @Override

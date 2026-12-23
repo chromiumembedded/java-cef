@@ -19,7 +19,7 @@ import java.nio.ByteBuffer;
 public abstract class CefRenderHandlerAdapter implements CefRenderHandler {
     @Override
     public Rectangle getViewRect(CefBrowser browser) {
-        return new Rectangle(0, 0, 0, 0);
+        return new Rectangle(0, 0, 1, 1);
     }
 
     @Override
