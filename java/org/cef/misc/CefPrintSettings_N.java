@@ -88,6 +88,9 @@ class CefPrintSettings_N extends CefPrintSettings implements CefNative {
     @Override
     public void setPrinterPrintableArea(Dimension physical_size_device_units,
             Rectangle printable_area_device_units, boolean landscape_needs_flip) {
+        if (physical_size_device_units == null || printable_area_device_units == null) {
+            throw new IllegalArgumentException("size or area was null");
+        }
         try {
             N_SetPrinterPrintableArea(N_CefHandle, physical_size_device_units,
                     printable_area_device_units, landscape_needs_flip);
