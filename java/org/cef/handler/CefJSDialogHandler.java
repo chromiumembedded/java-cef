@@ -41,7 +41,8 @@ public interface CefJSDialogHandler {
      * @param message_text the text to be displayed.
      * @param default_prompt_text value will be specified for prompt dialogs only.
      * @param callback execute callback once the custom dialog is dismissed.
-     * @param suppress_message set to true to suppress displaying the message.
+     * @param suppress_message set to true to suppress displaying the message. Ignored if
+     * the method returns true.
      * @return false to use the default dialog implementation. Return true if the
      * application will use a custom dialog.
      */
