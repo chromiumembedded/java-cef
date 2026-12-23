@@ -4,6 +4,7 @@
 
 #include "render_handler.h"
 
+#include <algorithm>
 #include <vector>
 
 #include "client_handler.h"
@@ -421,6 +422,9 @@ bool RenderHandler::GetViewRect(jobject browser, CefRect& rect) {
                   jreturn, browser);
   if (jreturn) {
     rect = GetJNIRect(env, jreturn);
+    // CEF requires a non-empty rectangle.
+    rect.width = std::max(rect.width, 1);
+    rect.height = std::max(rect.height, 1);
     return true;
   }
   return false;
