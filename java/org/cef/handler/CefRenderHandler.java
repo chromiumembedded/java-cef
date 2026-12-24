@@ -61,7 +61,8 @@ public interface CefRenderHandler {
      * @param browser The browser generating the event.
      * @param popup True if painting a popup window.
      * @param dirtyRects Array of dirty regions.
-     * @param buffer Pixel buffer for the whole window.
+     * @param buffer Pixel buffer for the whole window. Only valid during this callback. Reading
+     *         it later can crash the JVM.
      * @param width Width of the buffer.
      * @param height Height of the buffer.
      */

@@ -98,6 +98,10 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
     private CopyOnWriteArrayList<Consumer<CefAcceleratedPaintEvent>> onAcceleratedPaintListeners =
             new CopyOnWriteArrayList<>();
 
+    // The frames that the paint listeners get. Only used on the CEF UI thread.
+    private ByteBuffer viewFrame_;
+    private ByteBuffer popupFrame_;
+
     CefBrowserOsr(CefClient client, String url, boolean transparent, CefRequestContext context,
             CefBrowserSettings settings) {
         this(client, url, transparent, context, null, null, settings);
@@ -402,6 +406,25 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
         onAcceleratedPaintListeners.remove(listener);
     }
 
+    // Copies |buffer| to |frame|, or to a new buffer if the size is different, and returns the
+    // copy. The memory of |buffer| is only mapped during onPaint(), and a paint listener that
+    // reads it later would crash the JVM. |frame| is used again because a new buffer for each
+    // paint is much slower.
+    private static ByteBuffer copyFrame(ByteBuffer buffer, ByteBuffer frame) {
+        if (frame == null || frame.capacity() != buffer.capacity()) {
+            frame = ByteBuffer.allocateDirect(buffer.capacity());
+        }
+        frame.duplicate().put(buffer.duplicate());
+        return frame;
+    }
+
+    @Override
+    public synchronized void onBeforeClose() {
+        super.onBeforeClose();
+        // Don't wait for this object to be collected.
+        viewFrame_ = popupFrame_ = null;
+    }
+
     @Override
     public void onPaint(CefBrowser browser, boolean popup, Rectangle[] dirtyRects,
             ByteBuffer buffer, int width, int height) {
@@ -425,8 +448,15 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
             }
         });
         if (!onPaintListeners.isEmpty()) {
+            ByteBuffer frame = copyFrame(buffer, popup ? popupFrame_ : viewFrame_);
+            if (popup) {
+                popupFrame_ = frame;
+            } else {
+                viewFrame_ = frame;
+            }
+            // Listeners can change the position of their buffer, so they don't get |frame| itself.
             CefPaintEvent paintEvent =
-                    new CefPaintEvent(browser, popup, dirtyRects, buffer, width, height);
+                    new CefPaintEvent(browser, popup, dirtyRects, frame.duplicate(), width, height);
             for (Consumer<CefPaintEvent> l : onPaintListeners) {
                 l.accept(paintEvent);
             }
