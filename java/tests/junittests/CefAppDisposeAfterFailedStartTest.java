@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.cef.CefApp;
 import org.cef.CefApp.CefAppState;
 import org.cef.CefSettings;
+import org.cef.callback.CefCommandLine;
 import org.cef.handler.CefAppHandlerAdapter;
 import org.cef.network.CefCookieManager;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,29 @@ class CefAppDisposeAfterFailedStartTest {
         assertTrue(output.contains("RESULT terminated"), "CefApp did not terminate");
     }
 
+    // With windowed rendering CEF has its own UI thread, which still initializes when
+    // N_Initialize() returns. The shutdown has to wait for that, but the EDT must not block:
+    // a handler on the UI thread can be waiting for the EDT.
+    @Test
+    void disposeBeforeContextInitializedWindowed() throws Exception {
+        String output = runChild("contextWindowed");
+        int handlerLeft = output.indexOf("handler left, EDT alive=true");
+        assertTrue(handlerLeft >= 0, "the handler could not use the EDT");
+        assertTrue(output.indexOf("shutdown on") > handlerLeft,
+                "CEF was shut down before it was initialized");
+        assertTrue(output.contains("RESULT terminated"), "CefApp did not terminate");
+    }
+
+    @Test
+    void disposeBeforeContextInitializedOffscreen() throws Exception {
+        String output = runChild("contextOffscreen");
+        int handlerLeft = output.indexOf("handler left");
+        assertTrue(handlerLeft >= 0, "the handler did not run");
+        assertTrue(output.indexOf("shutdown on") > handlerLeft,
+                "CEF was shut down before it was initialized");
+        assertTrue(output.contains("RESULT terminated"), "CefApp did not terminate");
+    }
+
     // Runs |mode| in a child JVM, which ends by itself, and returns its output.
     private static String runChild(String mode) throws Exception {
         Path dir = Files.createTempDirectory("jcef");
@@ -154,6 +178,7 @@ class CefAppDisposeAfterFailedStartTest {
             startWatchdog();
             if (!CefApp.startup(new String[0])) throw new IllegalStateException("startup failed");
             CefApp.addAppHandler(new CefAppHandlerAdapter(null) {
+                private Thread edt_;
                 private final SecondaryLoop loop_ =
                         Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
 
@@ -162,8 +187,30 @@ class CefAppDisposeAfterFailedStartTest {
                     if (state == CefAppState.TERMINATED) terminated_.countDown();
                 }
 
+                // Runs on the EDT, inside N_Initialize(). The shutdown is due as soon as
+                // N_Initialize() returns.
+                @Override
+                public void onBeforeCommandLineProcessing(
+                        String processType, CefCommandLine commandLine) {
+                    if (!mode.startsWith("context")) return;
+                    edt_ = Thread.currentThread();
+                    CefApp.getInstance().dispose();
+                }
+
                 @Override
                 public void onContextInitialized() {
+                    if (mode.equals("contextWindowed")) {
+                        try {
+                            edt_.join(3000); // Java ends an idle EDT after a second.
+                            boolean alive = edt_.isAlive();
+                            SwingUtilities.invokeAndWait(() -> {});
+                            System.out.println("handler left, EDT alive=" + alive);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    } else if (mode.equals("contextOffscreen")) {
+                        System.out.println("handler left");
+                    }
                     if (mode.equals("nestedDispose")) {
                         SwingUtilities.invokeLater(() -> {
                             CefApp.getInstance().dispose();
@@ -187,10 +234,11 @@ class CefAppDisposeAfterFailedStartTest {
             CefSettings settings = new CefSettings();
             // Windows only refuses a second process if the first one answers it. That needs a CEF
             // UI thread that always runs, as with windowed rendering.
-            settings.windowless_rendering_enabled = !mode.equals("hold");
+            settings.windowless_rendering_enabled =
+                    !mode.equals("hold") && !mode.equals("contextWindowed");
             settings.root_cache_path = args[1];
             CefApp app = CefApp.getInstance(settings);
-            if (mode.equals("nestedDispose")) {
+            if (mode.equals("nestedDispose") || mode.startsWith("context")) {
                 // Start on the EDT, so that no other thread holds a lock that dispose() needs.
                 SwingUtilities.invokeAndWait(() -> {
                     try {

@@ -138,7 +138,6 @@ public class CefApp extends CefAppHandlerAdapter {
     private static CefAppState state_ = CefAppState.NONE;
     private Timer workTimer_ = null;
     private boolean shutdownStarted_ = false; // Accessed only on the EDT.
-    private boolean shutdownPending_ = false; // Accessed only on the EDT.
     private boolean initializing_ = false; // CEF is starting. Accessed only on the EDT.
     private boolean initialized_ = false; // CEF did start. Accessed only on the EDT.
     private HashSet<CefClient> clients_ = new HashSet<CefClient>();
@@ -446,8 +445,8 @@ public class CefApp extends CefAppHandlerAdapter {
                     try {
                         initialized_ = N_Initialize(appHandler_, settings);
                     } finally {
-                        initializing_ = false;
-                        if (shutdownPending_) shutdown();
+                        // After a successful start handleNativeInitializeComplete() follows.
+                        if (!initialized_) initializing_ = false;
                     }
                     if (initialized_) {
                         setState(CefAppState.INITIALIZED);
@@ -463,6 +462,18 @@ public class CefApp extends CefAppHandlerAdapter {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    // Called from native code after N_Initialize() was successful. If CEF has its own UI
+    // thread, that thread calls this when it has finished its part of the initialization.
+    // CEF crashes if it is shut down before that.
+    private void handleNativeInitializeComplete() {
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                initializing_ = false;
+            }
+        });
     }
 
     /**
@@ -494,9 +505,18 @@ public class CefApp extends CefAppHandlerAdapter {
             public void run() {
                 if (shutdownStarted_) return;
                 if (initializing_) {
-                    // An application handler runs a nested event loop during initialization.
-                    // The end of initialization calls shutdown() again.
-                    shutdownPending_ = true;
+                    // CEF's own UI thread has not finished yet, or an application handler
+                    // runs a nested event loop during initialization. Try again soon. Don't
+                    // just wait for the end of initialization: Java ends an idle EDT after a
+                    // second, and CEF must be shut down on the thread that initialized it.
+                    Timer timer = new Timer(50, new ActionListener() {
+                        @Override
+                        public void actionPerformed(ActionEvent evt) {
+                            shutdown();
+                        }
+                    });
+                    timer.setRepeats(false);
+                    timer.start();
                     return;
                 }
                 shutdownStarted_ = true;
