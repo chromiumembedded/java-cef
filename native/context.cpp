@@ -4,9 +4,15 @@
 
 #include "context.h"
 
+#include <memory>
+
+#include "include/base/cef_callback.h"
 #include "include/cef_app.h"
+#include "include/cef_task.h"
+#include "include/wrapper/cef_closure_task.h"
 
 #include "client_app.h"
+#include "jni_scoped_helpers.h"
 #include "jni_util.h"
 
 #if defined(OS_MACOSX)
@@ -69,6 +75,16 @@ void DispatchThreadDefaultGlibContext() {
   }
 }
 #endif  // defined(OS_LINUX)
+
+// Tell |app| that CEF is initialized. See
+// CefApp.handleNativeInitializeComplete.
+void OnInitializeComplete(std::shared_ptr<ScopedJNIObjectGlobal> app) {
+  ScopedJNIEnv env;
+  if (!env)
+    return;
+  JNI_CALL_VOID_METHOD(env, app->get(), "handleNativeInitializeComplete",
+                       "()V");
+}
 
 CefSettings GetJNISettings(JNIEnv* env, jobject obj) {
   CefString tmp;
@@ -213,8 +229,6 @@ Context* Context::GetInstance() {
 }
 
 bool Context::PreInitialize(JNIEnv* env, jobject c) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
   JavaVM* jvm;
   jint rs = env->GetJavaVM(&jvm);
   DCHECK_EQ(rs, JNI_OK);
@@ -297,6 +311,17 @@ bool Context::Initialize(JNIEnv* env,
   res = CefInitialize(main_args, settings, client_app.get(), nullptr);
 #endif
 
+  if (res) {
+    auto app = std::make_shared<ScopedJNIObjectGlobal>(env, c);
+    // With the multi-threaded message loop CefInitialize() returns before
+    // CefContext::OnContextInitialized() has run on the UI thread. It is queued
+    // there already, so this task runs after it.
+    if (!settings.multi_threaded_message_loop ||
+        !CefPostTask(TID_UI, base::BindOnce(&OnInitializeComplete, app))) {
+      OnInitializeComplete(app);
+    }
+  }
+
   return res;
 }
 
@@ -351,12 +376,9 @@ Context::Context() : external_message_pump_(true) {
   DCHECK(!g_context);
   g_context = this;
 
-#if defined(OS_MACOSX)
-  // On macOS we create this object very early to allow LibraryLoader
-  // assignment. However, we still want the PreInitialize() call to determine
+  // This object can be created on any thread. The Initialize() call determines
   // thread ownership.
   thread_checker_.DetachFromThread();
-#endif
 }
 
 Context::~Context() {
