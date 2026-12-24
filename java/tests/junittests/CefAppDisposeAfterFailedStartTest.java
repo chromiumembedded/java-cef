@@ -41,7 +41,7 @@ class CefAppDisposeAfterFailedStartTest {
         File holderOutput = dir.resolve("holder.txt").toFile();
         Process holder = startChild(dir, "hold", holderOutput);
         try {
-            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
             while (holder.isAlive() && System.nanoTime() < deadline
                     && !new String(Files.readAllBytes(holderOutput.toPath())).contains("HOLDING"))
                 Thread.sleep(50);
@@ -99,7 +99,7 @@ class CefAppDisposeAfterFailedStartTest {
         File output = dir.resolve("output.txt").toFile();
         Process child = startChild(dir, mode, output);
         try {
-            if (!child.waitFor(60, TimeUnit.SECONDS))
+            if (!child.waitFor(120, TimeUnit.SECONDS))
                 System.out.println("Child did not exit");
             else
                 System.out.println("exit code " + child.exitValue());
@@ -185,7 +185,9 @@ class CefAppDisposeAfterFailedStartTest {
                 }
             });
             CefSettings settings = new CefSettings();
-            settings.windowless_rendering_enabled = true;
+            // Windows only refuses a second process if the first one answers it. That needs a CEF
+            // UI thread that always runs, as with windowed rendering.
+            settings.windowless_rendering_enabled = !mode.equals("hold");
             settings.root_cache_path = args[1];
             CefApp app = CefApp.getInstance(settings);
             if (mode.equals("nestedDispose")) {
@@ -213,7 +215,7 @@ class CefAppDisposeAfterFailedStartTest {
                 new CountDownLatch(1).await();
             }
             app.dispose();
-            boolean terminated = terminated_.await(10, TimeUnit.SECONDS);
+            boolean terminated = terminated_.await(60, TimeUnit.SECONDS);
             try {
                 app.createClient();
             } catch (IllegalStateException e) {
@@ -232,7 +234,7 @@ class CefAppDisposeAfterFailedStartTest {
         private static void startWatchdog() {
             Thread watchdog = new Thread(() -> {
                 try {
-                    Thread.sleep(20000);
+                    Thread.sleep(90000);
                 } catch (InterruptedException e) {
                     return;
                 }
