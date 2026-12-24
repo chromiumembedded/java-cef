@@ -156,6 +156,7 @@ class PreferenceMapKeyTest {
 
     private static String read(File output) throws Exception {
         String text = new String(Files.readAllBytes(output.toPath()), StandardCharsets.UTF_8);
+        text = text.replace("\r\n", "\n"); // Windows
         System.out.println(text);
         return text;
     }
