@@ -34,6 +34,10 @@ Java_org_cef_callback_CefPrintDialogCallback_1N_N_1Continue(
       env, jprintsettings, "CefPrintSettings");
   if (settings) {
     callback->Continue(settings);
+    // CEF takes the contents of |settings|, maybe later on another thread.
+    // Release the Java object now, so that it can't be used a second time.
+    SetCefForJNIObject<CefPrintSettings>(env, jprintsettings, nullptr,
+                                         "CefPrintSettings");
   } else {
     callback->Cancel();
   }
