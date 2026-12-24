@@ -229,8 +229,6 @@ Context* Context::GetInstance() {
 }
 
 bool Context::PreInitialize(JNIEnv* env, jobject c) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
   JavaVM* jvm;
   jint rs = env->GetJavaVM(&jvm);
   DCHECK_EQ(rs, JNI_OK);
@@ -378,12 +376,9 @@ Context::Context() : external_message_pump_(true) {
   DCHECK(!g_context);
   g_context = this;
 
-#if defined(OS_MACOSX)
-  // On macOS we create this object very early to allow LibraryLoader
-  // assignment. However, we still want the PreInitialize() call to determine
+  // This object can be created on any thread. The Initialize() call determines
   // thread ownership.
   thread_checker_.DetachFromThread();
-#endif
 }
 
 Context::~Context() {

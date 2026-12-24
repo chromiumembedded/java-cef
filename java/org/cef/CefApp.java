@@ -139,7 +139,8 @@ public class CefApp extends CefAppHandlerAdapter {
     private Timer workTimer_ = null;
     private boolean shutdownStarted_ = false; // Accessed only on the EDT.
     private boolean initializing_ = false; // CEF is starting. Accessed only on the EDT.
-    private boolean initialized_ = false; // CEF did start. Accessed only on the EDT.
+    private boolean initialized_ = false; // CEF did start. Read only on the EDT.
+    private CefMainThread mainThread_ = null; // Null if the EDT runs CEF. Accessed only there.
     private HashSet<CefClient> clients_ = new HashSet<CefClient>();
     private CefSettings settings_ = null;
 
@@ -443,7 +444,14 @@ public class CefApp extends CefAppHandlerAdapter {
 
                     initializing_ = true;
                     try {
-                        initialized_ = N_Initialize(appHandler_, settings);
+                        if (OS.isMacintosh() || settings.windowless_rendering_enabled) {
+                            initialized_ = N_Initialize(appHandler_, settings);
+                        } else {
+                            // CEF has its own UI thread. See Context::Initialize().
+                            mainThread_ = new CefMainThread();
+                            CefAppHandler handler = mainThread_.runOnEdt(appHandler_);
+                            mainThread_.run(() -> initialized_ = N_Initialize(handler, settings));
+                        }
                     } finally {
                         // After a successful start handleNativeInitializeComplete() follows.
                         if (!initialized_) initializing_ = false;
@@ -530,6 +538,13 @@ public class CefApp extends CefAppHandlerAdapter {
                 }
 
                 System.out.println("shutdown on " + Thread.currentThread());
+                if (mainThread_ != null) {
+                    mainThread_.run(() -> {
+                        N_Shutdown();
+                        finishShutdown();
+                    });
+                    return;
+                }
                 N_Shutdown();
                 if (!OS.isMacintosh()) finishShutdown();
             }
