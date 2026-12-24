@@ -6,6 +6,7 @@ package org.cef.browser;
 
 import org.cef.CefBrowserSettings;
 import org.cef.CefClient;
+import org.cef.OS;
 import org.cef.browser.CefDevToolsClient.DevToolsException;
 import org.cef.callback.CefDragData;
 import org.cef.callback.CefNativeAdapter;
@@ -771,7 +772,10 @@ abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowser {
     }
 
     protected final void setParent(long windowHandle, Component canvas) {
-        if (isClosing_ || isClosed_) return;
+        if (isClosed_) return;
+        // On Linux a closing browser still has to leave its canvas. X11 destroys the browser
+        // window together with the canvas, and then CEF never finishes the close.
+        if (isClosing_ && !(OS.isLinux() && canvas == null)) return;
 
         try {
             N_SetParent(windowHandle, canvas);

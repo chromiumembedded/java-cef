@@ -7,7 +7,10 @@
 #include <X11/Xlib.h>
 #undef Success
 
+#include <mutex>
+
 #include "include/base/cef_callback.h"
+#include "include/base/cef_logging.h"
 
 #include "jni_util.h"
 #include "temp_window.h"
@@ -26,16 +29,20 @@ void X_XMoveResizeWindow(unsigned long browserHandle,
   XFlush(xdisplay);
 }
 
+// Can be called on any thread. CEF's display is only for the UI thread, so this
+// uses a display of its own.
 void X_XReparentWindow(unsigned long browserHandle,
                        unsigned long parentDrawable) {
-  ::Display* xdisplay = (::Display*)TempWindow::GetDisplay();
+  static std::mutex lock;
+  std::lock_guard<std::mutex> guard(lock);
+  static ::Display* xdisplay = XOpenDisplay(nullptr);
+  if (!xdisplay) {
+    LOG(ERROR) << "Cannot move the browser window: no X display";
+    return;
+  }
   XReparentWindow(xdisplay, browserHandle, parentDrawable, 0, 0);
-  XFlush(xdisplay);
-}
-
-void X_XSync(bool discard) {
-  ::Display* xdisplay = (::Display*)TempWindow::GetDisplay();
-  XSync(xdisplay, discard);
+  // Return after the X server has moved the window.
+  XSync(xdisplay, False);
 }
 
 }  // namespace
@@ -60,26 +67,10 @@ CefWindowHandle GetWindowHandle(JNIEnv* env, jobject canvas) {
 void SetParent(CefWindowHandle browserHandle,
                CefWindowHandle parentHandle,
                base::OnceClosure callback) {
-  SetParentSync(browserHandle, parentHandle, nullptr, std::move(callback));
-}
-
-void SetParentSync(CefWindowHandle browserHandle,
-                   CefWindowHandle parentHandle,
-                   CriticalWait* waitCond,
-                   base::OnceClosure callback) {
-  if (waitCond) {
-    waitCond->lock()->Lock();
-  }
   if (parentHandle == kNullWindowHandle)
     parentHandle = TempWindow::GetWindowHandle();
   if (parentHandle != kNullWindowHandle && browserHandle != kNullWindowHandle)
     X_XReparentWindow(browserHandle, parentHandle);
-
-  if (waitCond) {
-    X_XSync(false);
-    waitCond->WakeUp();
-    waitCond->lock()->Unlock();
-  }
   std::move(callback).Run();
 }
 
