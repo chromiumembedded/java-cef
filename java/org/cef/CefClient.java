@@ -86,6 +86,7 @@ public class CefClient extends CefClientHandler
     private CefPrintHandler printHandler_ = null;
     private CefRequestHandler requestHandler_ = null;
     private boolean isDisposed_ = false;
+    private boolean isFinished_ = false; // Guarded by |browser_|.
     private volatile CefBrowser focusedBrowser_ = null;
     private final PropertyChangeListener propertyChangeListener = new PropertyChangeListener() {
         @Override
@@ -621,6 +622,10 @@ public class CefClient extends CefClientHandler
                     browser.close(true);
                 }
                 return;
+            } else if (isFinished_) {
+                // Disposed again. The handlers are already released and CefApp was told,
+                // so nothing is left to do. CefApp may even be terminated by now.
+                return;
             }
 
             if (browser_.isEmpty() && isDisposed_) {
@@ -642,6 +647,7 @@ public class CefClient extends CefClientHandler
                 removeWindowHandler(this);
                 super.dispose();
 
+                isFinished_ = true;
                 CefApp.getInstance().clientWasDisposed(this);
             }
         }
