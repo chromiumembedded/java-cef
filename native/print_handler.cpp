@@ -33,6 +33,15 @@ class ScopedJNIPrintJobCallback : public ScopedJNIObject<CefPrintJobCallback> {
             "CefPrintJobCallback") {}
 };
 
+// Returns true if the application has executed |jcallback|, which then no
+// longer has a CEF object.
+template <class T>
+bool WasExecuted(JNIEnv* env,
+                 const ScopedJNIObject<T>& jcallback,
+                 const char* cef_class_name) {
+  return jcallback && !GetCefFromJNIObject<T>(env, jcallback, cef_class_name);
+}
+
 }  // namespace
 
 PrintHandler::PrintHandler(JNIEnv* env, jobject handler)
@@ -88,6 +97,19 @@ bool PrintHandler::OnPrintDialog(CefRefPtr<CefBrowser> browser,
     // If the Java method returns "false" the callback won't be used and
     // the reference can therefore be removed.
     jcallback.SetTemporary();
+
+    if (WasExecuted(env, jcallback, "CefPrintDialogCallback")) {
+      LOG(ERROR)
+          << "CefPrintHandler.onPrintDialog executed the callback but did "
+             "not return true";
+    }
+
+    // Cancel with the callback, because it works only once. For a "false"
+    // result CEF would end the dialog a second time if the application has
+    // executed the callback on this thread. If it did that on another thread,
+    // CEF has not handled it yet and the dialog is canceled here.
+    callback->Cancel();
+    return true;
   }
 
   return (jresult != JNI_FALSE);
@@ -119,6 +141,15 @@ bool PrintHandler::OnPrintJob(CefRefPtr<CefBrowser> browser,
     // If the Java method returns "false" the callback won't be used and
     // the reference can therefore be removed.
     jcallback.SetTemporary();
+
+    if (WasExecuted(env, jcallback, "CefPrintJobCallback")) {
+      LOG(ERROR) << "CefPrintHandler.onPrintJob executed the callback but did "
+                    "not return true";
+    }
+
+    // End the job with the callback, for the same reason as in OnPrintDialog.
+    callback->Continue();
+    return true;
   }
 
   return (jresult != JNI_FALSE);

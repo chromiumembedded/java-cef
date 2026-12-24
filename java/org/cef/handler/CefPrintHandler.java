@@ -43,6 +43,8 @@ public interface CefPrintHandler extends CefNative {
      * @param hasSelection True if the user has selected a region of the page to print.
      * @param callback Callback to execute after the dialog is dismissed.
      * @return True if the dialog will be displayed or false to cancel the printing immediately.
+     *         Return true after executing |callback|. If you return false, printing can be canceled
+     *         although |callback| was executed.
      */
     boolean onPrintDialog(
             CefBrowser browser, boolean hasSelection, CefPrintDialogCallback callback);
@@ -55,6 +57,7 @@ public interface CefPrintHandler extends CefNative {
      * @param pdfFilePath Path to the PDF file that contains the document contents.
      * @param callback Callback to execute after the print job has completed.
      * @return True if the job will proceed or false to cancel the printing immediately.
+     *         Return true after executing |callback|.
      */
     boolean onPrintJob(CefBrowser browser, String documentName, String pdfFilePath,
             CefPrintJobCallback callback);
