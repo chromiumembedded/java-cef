@@ -25,6 +25,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import javax.swing.SwingUtilities;
+
 @ExtendWith(TestSetupExtension.class)
 class CefCookieManagerTest {
     private static final String URL = "https://cookie-manager.test/page.html";
@@ -85,7 +87,8 @@ class CefCookieManagerTest {
             }
         };
         boolean done = visited.await(30, TimeUnit.SECONDS);
-        frame.terminateTest();
+        // On Windows this can block for ever on another thread than the EDT.
+        SwingUtilities.invokeLater(frame::terminateTest);
         frame.awaitCompletion();
 
         assertTrue(setResult.get(), "setCookie() failed");
