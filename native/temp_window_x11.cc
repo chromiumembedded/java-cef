@@ -49,6 +49,8 @@ TempWindowX11::TempWindowX11() : xwindow_(kNullWindowHandle) {
 
   xwindow_ = CreateTempWindow();
   CHECK(xwindow_);
+  // CEF uses this window as a parent on another connection to the X server.
+  XSync(g_xdisplay, False);
 }
 
 TempWindowX11::~TempWindowX11() {
