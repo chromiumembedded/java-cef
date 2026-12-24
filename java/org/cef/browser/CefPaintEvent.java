@@ -37,6 +37,11 @@ public class CefPaintEvent {
         return dirtyRects;
     }
 
+    /**
+     * Returns the pixels of the whole view or popup, 4 bytes per pixel in BGRA order. All listeners
+     * get the same buffer. A later paint can overwrite the pixels as soon as the listener returns.
+     * Copy them in the listener to keep the frame or to read it on another thread.
+     */
     public ByteBuffer getRenderedFrame() {
         return renderedFrame;
     }
