@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 // A CefURLRequest that outlives CefApp must not block its caller.
@@ -174,6 +175,9 @@ class CefURLRequestAfterShutdownTest {
         public static void main(String[] args) throws Exception {
             String mode = args[0];
             startWatchdog();
+            // Java ends an idle EDT if no window exists. CEF must be shut down on the EDT that
+            // started it, so keep that one.
+            SwingUtilities.invokeAndWait(() -> new JFrame().pack());
             if (!CefApp.startup(new String[0])) throw new IllegalStateException("startup failed");
             CefApp.addAppHandler(new CefAppHandlerAdapter(null) {
                 @Override
