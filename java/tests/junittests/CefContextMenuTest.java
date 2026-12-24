@@ -99,6 +99,8 @@ class CefContextMenuTest {
             });
             try {
                 menuChecked.get(10, TimeUnit.SECONDS);
+                // The callback runs on the EDT. Wait until it has returned.
+                SwingUtilities.invokeAndWait(() -> {});
             } catch (ExecutionException e) {
                 // Report assertion failures from the menu callback directly.
                 if (e.getCause() instanceof Error) throw(Error) e.getCause();
