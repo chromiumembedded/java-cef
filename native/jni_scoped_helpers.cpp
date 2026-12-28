@@ -394,6 +394,46 @@ ScopedJNIMenuModel::ScopedJNIMenuModel(JNIEnv* env, CefRefPtr<CefMenuModel> obj)
                                     "org/cef/callback/CefMenuModel_N",
                                     "CefMenuModel") {}
 
+namespace {
+
+// The temporary menu model whose submenu objects are being tracked.
+thread_local ScopedJNIMenuModel* g_temporary_menu_model = nullptr;
+
+}  // namespace
+
+ScopedJNIMenuModel::~ScopedJNIMenuModel() {
+  if (!tracking_)
+    return;
+  for (jobject submenu : submenus_) {
+    SetCefForJNIObject<CefMenuModel>(env_, submenu, nullptr, "CefMenuModel");
+    env_->DeleteGlobalRef(submenu);
+  }
+  g_temporary_menu_model = previous_;
+}
+
+void ScopedJNIMenuModel::SetTemporary() {
+  ScopedJNIObject<CefMenuModel>::SetTemporary();
+  if (tracking_)
+    return;
+  tracking_ = true;
+  previous_ = g_temporary_menu_model;
+  g_temporary_menu_model = this;
+}
+
+// static
+jobject ScopedJNIMenuModel::NewSubMenu(JNIEnv* env,
+                                       CefRefPtr<CefMenuModel> submenu) {
+  if (!submenu)
+    return nullptr;
+  ScopedJNIMenuModel jsubmenu(env, submenu);
+  if (g_temporary_menu_model && jsubmenu.get()) {
+    jobject ref = env->NewGlobalRef(jsubmenu.get());
+    if (ref)
+      g_temporary_menu_model->submenus_.push_back(ref);
+  }
+  return jsubmenu.Release();
+}
+
 ScopedJNIMessageRouter::ScopedJNIMessageRouter(JNIEnv* env,
                                                CefRefPtr<CefMessageRouter> obj)
     : ScopedJNIObject<CefMessageRouter>(env,
