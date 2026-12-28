@@ -1218,23 +1218,18 @@ Java_org_cef_browser_CefBrowser_1N_N_1SetParent(JNIEnv* env,
   CefWindowHandle browserHandle = browser->GetHost()->GetWindowHandle();
   CefWindowHandle parentHandle =
       canvas ? util::GetWindowHandle(env, canvas) : kNullWindowHandle;
+#if defined(OS_LINUX)
+  // Runs on the calling thread because AWT can destroy the old parent, and the
+  // browser window with it, as soon as this method returns.
+  util::SetParent(browserHandle, parentHandle, std::move(callback));
+#else
   if (CefCurrentlyOn(TID_UI)) {
     util::SetParent(browserHandle, parentHandle, std::move(callback));
   } else {
-#if defined(OS_LINUX)
-    CriticalLock lock;
-    CriticalWait waitCond(&lock);
-    lock.Lock();
-    CefPostTask(TID_UI,
-                base::BindOnce(util::SetParentSync, browserHandle, parentHandle,
-                               &waitCond, std::move(callback)));
-    waitCond.Wait(1000);
-    lock.Unlock();
-#else
     CefPostTask(TID_UI, base::BindOnce(util::SetParent, browserHandle,
                                        parentHandle, std::move(callback)));
-#endif
   }
+#endif
 #endif
 }
 

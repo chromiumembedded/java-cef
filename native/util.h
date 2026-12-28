@@ -16,10 +16,6 @@
 #include "include/cef_browser.h"
 #include "include/cef_task.h"
 
-#if defined(OS_LINUX)
-#include "critical_wait.h"
-#endif
-
 #endif  // USING_JAVA
 
 #if defined(OS_WIN)
@@ -113,11 +109,6 @@ void SetParent(CefWindowHandle browserHandle,
                base::OnceClosure callback);
 
 #if defined(OS_LINUX)
-void SetParentSync(CefWindowHandle browserHandle,
-                   CefWindowHandle parentHandle,
-                   CriticalWait* waitCond,
-                   base::OnceClosure callback);
-
 // Move X input focus from |browserHandle| to its parent window if the browser
 // window or one of its descendants owns focus.
 void ClearBrowserFocus(CefWindowHandle browserHandle);
