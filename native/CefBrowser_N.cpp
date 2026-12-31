@@ -97,9 +97,10 @@ struct JNIObjectsForCreate {
   ScopedJNIObjectGlobal jclientHandler;
   ScopedJNIObjectGlobal url;
   ScopedJNIObjectGlobal canvas;
-  ScopedJNIObjectGlobal jcontext;
   ScopedJNIObjectGlobal jinspectAt;
   ScopedJNIObjectGlobal jbrowserSettings;
+  // The Java object may be disposed before the browser is created.
+  CefRefPtr<CefRequestContext> context;
 
   JNIObjectsForCreate(JNIEnv* env,
                       jobject _jbrowser,
@@ -117,9 +118,26 @@ struct JNIObjectsForCreate {
         jclientHandler(env, _jclientHandler),
         url(env, _url),
         canvas(env, _canvas),
-        jcontext(env, _jcontext),
         jinspectAt(env, _jinspectAt),
-        jbrowserSettings(env, _browserSettings) {}
+        jbrowserSettings(env, _browserSettings),
+        context(GetCefFromJNIObject<CefRequestContext>(env,
+                                                       _jcontext,
+                                                       "CefRequestContext")) {}
+};
+
+// Runs a task when the request context is initialized.
+class ContextInitializedCallback : public CefCompletionCallback {
+ public:
+  explicit ContextInitializedCallback(base::OnceClosure task)
+      : task_(std::move(task)) {}
+
+  void OnComplete() override { std::move(task_).Run(); }
+
+ private:
+  base::OnceClosure task_;
+
+  // Include the default reference counting implementation.
+  IMPLEMENT_REFCOUNTING(ContextInitializedCallback);
 };
 
 void create(std::shared_ptr<JNIObjectsForCreate> objs,
@@ -148,6 +166,10 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
 
   CefRefPtr<CefBrowser> parentBrowser =
       GetCefFromJNIObject<CefBrowser>(env, objs->jparentBrowser, "CefBrowser");
+
+  // Without a browser to inspect there are no DevTools to open.
+  if (objs->jparentBrowser != nullptr && !parentBrowser)
+    return;
 
   CefWindowInfo windowInfo;
   CefBrowserSettings settings;
@@ -199,6 +221,8 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
     CefWindowHandle parent = TempWindow::GetWindowHandle();
     if (objs->canvas != nullptr) {
       parent = GetDrawableOfCanvas(objs->canvas, env);
+      if (!parent)
+        parent = TempWindow::GetWindowHandle();
     }
     windowInfo.SetAsChild(parent, rect);
 #endif
@@ -228,9 +252,6 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
   CefRefPtr<CefBrowser> browserObj;
   CefString strUrl = GetJNIString(env, static_cast<jstring>(objs->url.get()));
 
-  CefRefPtr<CefRequestContext> context = GetCefFromJNIObject<CefRequestContext>(
-      env, objs->jcontext, "CefRequestContext");
-
   // Add a global ref that will be released in LifeSpanHandler::OnAfterCreated.
   jobject globalRef = env->NewGlobalRef(objs->jbrowser);
   lifeSpanHandler->registerJBrowser(globalRef);
@@ -247,14 +268,47 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
   // to be integratable into Java UI.
   windowInfo.runtime_style = CEF_RUNTIME_STYLE_ALLOY;
 
-  bool result = CefBrowserHost::CreateBrowser(
-      windowInfo, clientHandler.get(), strUrl, settings, extra_info, context);
-  if (!result) {
+  // LifeSpanHandler::OnAfterCreated is called before CreateBrowserSync returns.
+  JNI_CALL_VOID_METHOD(env, objs->jbrowser, "notifyBrowserCreated", "()V");
+  if (!CefBrowserHost::CreateBrowserSync(windowInfo, clientHandler.get(),
+                                         strUrl, settings, extra_info,
+                                         objs->context)) {
     lifeSpanHandler->unregisterJBrowser(globalRef);
     env->DeleteGlobalRef(globalRef);
-    return;
+    // Treat the browser as closed. It releases its request context, so another
+    // attempt to create it would use the wrong one.
+    JNI_CALL_VOID_METHOD(env, objs->jbrowser, "onBeforeClose", "()V");
   }
-  JNI_CALL_VOID_METHOD(env, objs->jbrowser, "notifyBrowserCreated", "()V");
+}
+
+// Calls create() while the client is kept from releasing its handlers.
+void createForClient(std::shared_ptr<JNIObjectsForCreate> objs,
+                     jlong windowHandle,
+                     jboolean osr,
+                     jboolean transparent) {
+  ScopedJNIEnv env;
+  jboolean can_create = JNI_FALSE;
+  JNI_CALL_BOOLEAN_METHOD(can_create, env, objs->jclientHandler,
+                          "onCreateStart", "(Lorg/cef/browser/CefBrowser;)Z",
+                          objs->jbrowser.get());
+  if (can_create == JNI_FALSE)
+    return;
+  create(objs, windowHandle, osr, transparent);
+  JNI_CALL_VOID_METHOD(env, objs->jclientHandler, "onCreateEnd", "()V");
+}
+
+// CreateBrowserSync requires an initialized context. Waits for it and creates
+// the browser in a later task on the UI thread.
+void createWhenContextReady(std::shared_ptr<JNIObjectsForCreate> objs,
+                            jlong windowHandle,
+                            jboolean osr,
+                            jboolean transparent) {
+  if (!objs->context)
+    objs->context = CefRequestContext::GetGlobalContext();
+  if (!objs->context)
+    return;  // CEF is shutting down, so nothing can be created.
+  objs->context->GetCookieManager(new ContextInitializedCallback(
+      base::BindOnce(&createForClient, objs, windowHandle, osr, transparent)));
 }
 
 void getZoomLevel(CefRefPtr<CefBrowserHost> host,
@@ -409,10 +463,10 @@ Java_org_cef_browser_CefBrowser_1N_N_1CreateBrowser(JNIEnv* env,
       new JNIObjectsForCreate(env, jbrowser, nullptr, jclientHandler, url,
                               canvas, jcontext, nullptr, browserSettings));
   if (CefCurrentlyOn(TID_UI)) {
-    create(objs, windowHandle, osr, transparent);
+    createWhenContextReady(objs, windowHandle, osr, transparent);
   } else {
-    CefPostTask(TID_UI,
-                base::BindOnce(&create, objs, windowHandle, osr, transparent));
+    CefPostTask(TID_UI, base::BindOnce(&createWhenContextReady, objs,
+                                       windowHandle, osr, transparent));
   }
   return JNI_FALSE;  // set asynchronously
 }
@@ -1218,23 +1272,18 @@ Java_org_cef_browser_CefBrowser_1N_N_1SetParent(JNIEnv* env,
   CefWindowHandle browserHandle = browser->GetHost()->GetWindowHandle();
   CefWindowHandle parentHandle =
       canvas ? util::GetWindowHandle(env, canvas) : kNullWindowHandle;
+#if defined(OS_LINUX)
+  // Runs on the calling thread because AWT can destroy the old parent, and the
+  // browser window with it, as soon as this method returns.
+  util::SetParent(browserHandle, parentHandle, std::move(callback));
+#else
   if (CefCurrentlyOn(TID_UI)) {
     util::SetParent(browserHandle, parentHandle, std::move(callback));
   } else {
-#if defined(OS_LINUX)
-    CriticalLock lock;
-    CriticalWait waitCond(&lock);
-    lock.Lock();
-    CefPostTask(TID_UI,
-                base::BindOnce(util::SetParentSync, browserHandle, parentHandle,
-                               &waitCond, std::move(callback)));
-    waitCond.Wait(1000);
-    lock.Unlock();
-#else
     CefPostTask(TID_UI, base::BindOnce(util::SetParent, browserHandle,
                                        parentHandle, std::move(callback)));
-#endif
   }
+#endif
 #endif
 }
 

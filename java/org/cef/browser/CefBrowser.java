@@ -28,6 +28,11 @@ public interface CefBrowser {
      * Call to immediately create the underlying browser object. By default the
      * browser object will be created when the parent container is displayed for
      * the first time.
+     * The browser is created asynchronously and may not be available yet when this method returns,
+     * see {@link org.cef.handler.CefLifeSpanHandler#onAfterCreated(CefBrowser)}. If the client is
+     * disposed before the creation starts then no browser is created and neither onAfterCreated()
+     * nor onBeforeClose() is called. The request context that was passed to createBrowser() is
+     * disposed, unless CEF shuts down first.
      */
     public void createImmediately();
 
