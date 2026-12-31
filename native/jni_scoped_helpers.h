@@ -894,6 +894,18 @@ class ScopedJNIStringRef : public ScopedJNIBase<jobject> {
     }                                                                     \
   }
 
+// Like JNI_CALL_METHOD but leaves an exception pending for the caller.
+#define JNI_CALL_METHOD_EX(env, obj, method, sig, type, storeIn, ...)     \
+  {                                                                       \
+    if (env && obj) {                                                     \
+      ScopedJNIClass _cls(env, env->GetObjectClass(obj));                 \
+      jmethodID _methodId = env->GetMethodID(_cls, method, sig);          \
+      if (_methodId != nullptr) {                                         \
+        storeIn = env->Call##type##Method(obj, _methodId, ##__VA_ARGS__); \
+      }                                                                   \
+    }                                                                     \
+  }
+
 #define JNI_CALL_VOID_METHOD_EX(env, obj, method, sig, ...)      \
   {                                                              \
     if (env && obj) {                                            \
