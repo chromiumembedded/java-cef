@@ -110,6 +110,7 @@ class PreferenceConcurrentChangeTest {
     private static Process startChild(Path dir, String mode, File output) throws Exception {
         ProcessBuilder builder = new ProcessBuilder(
                 System.getProperty("java.home") + File.separator + "bin" + File.separator + "java",
+                "-XX:+IgnoreUnrecognizedVMOptions",
                 "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
                 "-Djava.library.path=" + System.getProperty("java.library.path"),
                 "-XX:ErrorFile=" + dir.resolve("hs_err.log"), "-cp",
@@ -156,7 +157,11 @@ class PreferenceConcurrentChangeTest {
             // there is no end to them.
             AtomicLong lines = new AtomicLong();
             PrintStream console = System.err;
-            System.setErr(new PrintStream(OutputStream.nullOutputStream()) {
+            OutputStream none = new OutputStream() {
+                @Override
+                public void write(int b) {}
+            };
+            System.setErr(new PrintStream(none) {
                 @Override
                 public void println(Object line) {
                     if (lines.incrementAndGet() <= 3) console.println(line);
