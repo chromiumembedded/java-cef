@@ -102,7 +102,7 @@ class CefURLRequestTest {
             assertTrue(client.complete.await(15, TimeUnit.SECONDS));
             assertEquals(CefURLRequest.Status.UR_SUCCESS, urlRequest.getRequestStatus());
             assertEquals(new String(CONTENT, StandardCharsets.UTF_8),
-                    client.received.toString(StandardCharsets.UTF_8));
+                    new String(client.received.toByteArray(), StandardCharsets.UTF_8));
             urlRequest.dispose();
         } finally {
             CefApp.getInstance().clearSchemeHandlerFactories();
