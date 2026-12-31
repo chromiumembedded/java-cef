@@ -4,8 +4,8 @@
 
 package org.cef.browser;
 
+import org.cef.OS;
 import org.cef.callback.CefDragData;
-import org.cef.misc.EventFlags;
 
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
@@ -15,6 +15,7 @@ import java.awt.dnd.DropTargetDragEvent;
 import java.awt.dnd.DropTargetDropEvent;
 import java.awt.dnd.DropTargetEvent;
 import java.awt.dnd.DropTargetListener;
+import java.awt.event.InputEvent;
 import java.io.File;
 import java.util.List;
 
@@ -22,7 +23,7 @@ class CefDropTargetListener implements DropTargetListener {
     private CefBrowser_N browser_;
     private CefDragData dragData_ = null;
     private int dragOperations_ = CefDragData.DragOperations.DRAG_OPERATION_COPY;
-    private int dragModifiers_ = EventFlags.EVENTFLAG_NONE;
+    private int dragModifiers_ = 0;
     private int acceptOperations_ = DnDConstants.ACTION_COPY;
 
     CefDropTargetListener(CefBrowser_N browser) {
@@ -53,24 +54,31 @@ class CefDropTargetListener implements DropTargetListener {
     public void dropActionChanged(DropTargetDragEvent event) {
         AssertDragData();
         acceptOperations_ = event.getDropAction();
+        // AWT reports the action, not the held keys. Only on Windows does AWT select the
+        // action itself, so that some actions need certain keys. Without a key it prefers
+        // a move, then a copy. On X11 the source selects the action, and on macOS Ctrl and
+        // Option both select a copy. Where the keys are not certain, pass none.
+        int sourceActions = event.getSourceActions();
+        dragModifiers_ = 0;
         switch (acceptOperations_) {
             case DnDConstants.ACTION_LINK:
                 dragOperations_ = CefDragData.DragOperations.DRAG_OPERATION_LINK;
-                dragModifiers_ =
-                        EventFlags.EVENTFLAG_CONTROL_DOWN | EventFlags.EVENTFLAG_SHIFT_DOWN;
+                if (OS.isWindows() && (sourceActions & DnDConstants.ACTION_COPY_OR_MOVE) != 0) {
+                    dragModifiers_ = InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK;
+                }
                 break;
             case DnDConstants.ACTION_COPY:
                 dragOperations_ = CefDragData.DragOperations.DRAG_OPERATION_COPY;
-                dragModifiers_ = EventFlags.EVENTFLAG_CONTROL_DOWN;
+                if (OS.isWindows() && (sourceActions & DnDConstants.ACTION_MOVE) != 0) {
+                    dragModifiers_ = InputEvent.CTRL_DOWN_MASK;
+                }
                 break;
             case DnDConstants.ACTION_MOVE:
                 dragOperations_ = CefDragData.DragOperations.DRAG_OPERATION_MOVE;
-                dragModifiers_ = EventFlags.EVENTFLAG_SHIFT_DOWN;
                 break;
             case DnDConstants.ACTION_NONE:
                 // The user did not select an action, so use COPY as the default.
                 dragOperations_ = CefDragData.DragOperations.DRAG_OPERATION_COPY;
-                dragModifiers_ = EventFlags.EVENTFLAG_NONE;
                 acceptOperations_ = DnDConstants.ACTION_COPY;
                 break;
         }
