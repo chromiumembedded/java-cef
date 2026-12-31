@@ -27,8 +27,9 @@ public interface CefMenuModel {
         public static final int MENU_ID_CUT = 112;
         public static final int MENU_ID_COPY = 113;
         public static final int MENU_ID_PASTE = 114;
-        public static final int MENU_ID_DELETE = 115;
-        public static final int MENU_ID_SELECT_ALL = 116;
+        public static final int MENU_ID_PASTE_MATCH_STYLE = 115;
+        public static final int MENU_ID_DELETE = 116;
+        public static final int MENU_ID_SELECT_ALL = 117;
 
         // Miscellaneous.
         public static final int MENU_ID_FIND = 130;
@@ -43,6 +44,11 @@ public interface CefMenuModel {
         public static final int MENU_ID_SPELLCHECK_SUGGESTION_4 = 204;
         public static final int MENU_ID_SPELLCHECK_SUGGESTION_LAST = 204;
         public static final int MENU_ID_NO_SPELLING_SUGGESTIONS = 205;
+        public static final int MENU_ID_ADD_TO_DICTIONARY = 206;
+
+        // Custom menu items originating from the renderer process.
+        public static final int MENU_ID_CUSTOM_FIRST = 220;
+        public static final int MENU_ID_CUSTOM_LAST = 250;
 
         // All user-defined menu IDs should come between MENU_ID_USER_FIRST and
         // MENU_ID_USER_LAST to avoid overlapping the Chromium and CEF ID ranges
