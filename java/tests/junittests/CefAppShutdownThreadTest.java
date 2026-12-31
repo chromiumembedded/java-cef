@@ -130,6 +130,7 @@ class CefAppShutdownThreadTest {
         File output = dir.resolve("output.txt").toFile();
         ProcessBuilder builder = new ProcessBuilder(
                 System.getProperty("java.home") + File.separator + "bin" + File.separator + "java",
+                "-XX:+IgnoreUnrecognizedVMOptions",
                 "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
                 "-Djava.library.path=" + System.getProperty("java.library.path"),
                 "-XX:ErrorFile=" + dir.resolve("hs_err.log"), "-cp",
