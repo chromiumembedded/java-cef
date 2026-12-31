@@ -92,6 +92,7 @@ class JSDialogSuppressTest {
         // Use a file, not a pipe: CEF helper processes inherit the stream.
         Process child = new ProcessBuilder(
                 System.getProperty("java.home") + File.separator + "bin" + File.separator + "java",
+                "-XX:+IgnoreUnrecognizedVMOptions",
                 "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
                 "-Djava.library.path=" + System.getProperty("java.library.path"),
                 "-XX:ErrorFile=" + dir.resolve("hs_err.log"), "-cp",
