@@ -1167,7 +1167,7 @@ bool GetJNIFieldDate(JNIEnv* env,
     jlong timestamp = 0;
     JNI_CALL_METHOD(env, jdate, "getTime", "()J", Long, timestamp);
     CefTime cef_time;
-    cef_time.SetDoubleT((double)(timestamp / 1000));
+    cef_time.SetDoubleT(timestamp / 1000.0);
     cef_time_to_basetime(&cef_time, value);
     return true;
   }
