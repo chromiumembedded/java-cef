@@ -18,6 +18,14 @@ CefRefPtr<CefDragData> GetSelf(jlong self) {
   return reinterpret_cast<CefDragData*>(self);
 }
 
+// CEF does not allow changes to a read-only drag data object.
+CefRefPtr<CefDragData> GetWritableSelf(jlong self) {
+  CefRefPtr<CefDragData> dragData = GetSelf(self);
+  if (dragData && dragData->IsReadOnly())
+    return nullptr;
+  return dragData;
+}
+
 }  // namespace
 
 JNIEXPORT jobject JNICALL
@@ -214,7 +222,7 @@ Java_org_cef_callback_CefDragData_1N_N_1SetLinkURL(JNIEnv* env,
                                                    jobject obj,
                                                    jlong self,
                                                    jstring jurl) {
-  CefRefPtr<CefDragData> dragData = GetSelf(self);
+  CefRefPtr<CefDragData> dragData = GetWritableSelf(self);
   if (!dragData)
     return;
   dragData->SetLinkURL(GetJNIString(env, jurl));
@@ -225,7 +233,7 @@ Java_org_cef_callback_CefDragData_1N_N_1SetLinkTitle(JNIEnv* env,
                                                      jobject obj,
                                                      jlong self,
                                                      jstring jtitle) {
-  CefRefPtr<CefDragData> dragData = GetSelf(self);
+  CefRefPtr<CefDragData> dragData = GetWritableSelf(self);
   if (!dragData)
     return;
   dragData->SetLinkTitle(GetJNIString(env, jtitle));
@@ -236,7 +244,7 @@ Java_org_cef_callback_CefDragData_1N_N_1SetLinkMetadata(JNIEnv* env,
                                                         jobject obj,
                                                         jlong self,
                                                         jstring jmetaData) {
-  CefRefPtr<CefDragData> dragData = GetSelf(self);
+  CefRefPtr<CefDragData> dragData = GetWritableSelf(self);
   if (!dragData)
     return;
   dragData->SetLinkMetadata(GetJNIString(env, jmetaData));
@@ -247,7 +255,7 @@ Java_org_cef_callback_CefDragData_1N_N_1SetFragmentText(JNIEnv* env,
                                                         jobject obj,
                                                         jlong self,
                                                         jstring jfragment) {
-  CefRefPtr<CefDragData> dragData = GetSelf(self);
+  CefRefPtr<CefDragData> dragData = GetWritableSelf(self);
   if (!dragData)
     return;
   dragData->SetFragmentText(GetJNIString(env, jfragment));
@@ -258,7 +266,7 @@ Java_org_cef_callback_CefDragData_1N_N_1SetFragmentHtml(JNIEnv* env,
                                                         jobject obj,
                                                         jlong self,
                                                         jstring jfragment) {
-  CefRefPtr<CefDragData> dragData = GetSelf(self);
+  CefRefPtr<CefDragData> dragData = GetWritableSelf(self);
   if (!dragData)
     return;
   dragData->SetFragmentHtml(GetJNIString(env, jfragment));
@@ -269,7 +277,7 @@ Java_org_cef_callback_CefDragData_1N_N_1SetFragmentBaseURL(JNIEnv* env,
                                                            jobject obj,
                                                            jlong self,
                                                            jstring jfragment) {
-  CefRefPtr<CefDragData> dragData = GetSelf(self);
+  CefRefPtr<CefDragData> dragData = GetWritableSelf(self);
   if (!dragData)
     return;
   dragData->SetFragmentBaseURL(GetJNIString(env, jfragment));
@@ -279,7 +287,7 @@ JNIEXPORT void JNICALL
 Java_org_cef_callback_CefDragData_1N_N_1ResetFileContents(JNIEnv* env,
                                                           jobject obj,
                                                           jlong self) {
-  CefRefPtr<CefDragData> dragData = GetSelf(self);
+  CefRefPtr<CefDragData> dragData = GetWritableSelf(self);
   if (!dragData)
     return;
   dragData->ResetFileContents();
@@ -291,7 +299,7 @@ Java_org_cef_callback_CefDragData_1N_N_1AddFile(JNIEnv* env,
                                                 jlong self,
                                                 jstring jpath,
                                                 jstring jdisplayName) {
-  CefRefPtr<CefDragData> dragData = GetSelf(self);
+  CefRefPtr<CefDragData> dragData = GetWritableSelf(self);
   if (!dragData)
     return;
   dragData->AddFile(GetJNIString(env, jpath), GetJNIString(env, jdisplayName));
