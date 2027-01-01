@@ -129,13 +129,17 @@ abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowser {
     }
 
     @Override
-    public synchronized void onBeforeClose() {
-        isClosed_ = true;
-        if (request_context_ != null) request_context_.dispose();
-        if (parent_ != null) {
-            parent_.closeDevTools();
-            parent_ = null;
+    public void onBeforeClose() {
+        synchronized (this) {
+            isClosed_ = true;
+            if (request_context_ != null) request_context_.dispose();
+            if (parent_ != null) {
+                parent_.closeDevTools();
+                parent_ = null;
+            }
         }
+        // This runs code of the application if methods are pending, so don't hold the lock. No new
+        // client can be created, because |isClosed_| is set.
         if (devToolsClient_ != null) {
             devToolsClient_.close();
         }
