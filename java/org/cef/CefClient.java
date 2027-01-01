@@ -90,14 +90,16 @@ public class CefClient extends CefClientHandler
     private final PropertyChangeListener propertyChangeListener = new PropertyChangeListener() {
         @Override
         public void propertyChange(PropertyChangeEvent evt) {
-            if (focusedBrowser_ != null) {
-                Component browserUI = focusedBrowser_.getUIComponent();
+            // Read the volatile field once: another thread may clear it at any time.
+            CefBrowser focused = focusedBrowser_;
+            if (focused != null) {
+                Component browserUI = focused.getUIComponent();
                 Object oldUI = evt.getOldValue();
                 // On Linux, native browser focus deactivates the AWT window and
                 // clears its focus owner. Keep browser focus in that case.
                 if (OS.isLinux() && evt.getNewValue() == null) return;
                 if (isPartOf(oldUI, browserUI)) {
-                    focusedBrowser_.setFocus(false);
+                    focused.setFocus(false);
                     focusedBrowser_ = null;
                 }
             }
