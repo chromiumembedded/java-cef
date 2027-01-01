@@ -4,10 +4,15 @@
 
 #include "CefMessageRouter_N.h"
 
+#include <atomic>
+#include <map>
+#include <set>
+
 #include "include/base/cef_callback.h"
 #include "include/wrapper/cef_closure_task.h"
 #include "include/wrapper/cef_message_router.h"
 
+#include "context.h"
 #include "jni_scoped_helpers.h"
 #include "jni_util.h"
 #include "message_router_handler.h"
@@ -43,6 +48,41 @@ CefRefPtr<MessageRouterHandler> GetHandler(JNIEnv* env,
   return handler;
 }
 
+using HandlerSet = std::set<CefRefPtr<MessageRouterHandler>>;
+
+// True once a handler was added to any router, which needs a running CEF.
+std::atomic_bool g_handler_added{false};
+
+// The handlers that are registered with each router. Only used on the UI
+// thread.
+std::map<CefMessageRouter*, HandlerSet>& GetRegisteredHandlers() {
+  static auto* handlers = new std::map<CefMessageRouter*, HandlerSet>();
+  return *handlers;
+}
+
+void RemoveHandlerOnUIThread(CefRefPtr<CefMessageRouter> msgRouter,
+                             CefRefPtr<MessageRouterHandler> routerHandler) {
+  if (!msgRouter->RemoveHandler(routerHandler.get()))
+    return;  // Not registered with this router.
+
+  auto it = GetRegisteredHandlers().find(msgRouter.get());
+  it->second.erase(routerHandler);
+  if (it->second.empty())
+    GetRegisteredHandlers().erase(it);
+  routerHandler->RemoveRegistration();
+}
+
+void RemoveAllHandlersOnUIThread(CefRefPtr<CefMessageRouter> msgRouter) {
+  auto it = GetRegisteredHandlers().find(msgRouter.get());
+  if (it == GetRegisteredHandlers().end())
+    return;  // The router has no handlers.
+
+  const HandlerSet handlers = it->second;
+  for (auto& routerHandler : handlers) {
+    RemoveHandlerOnUIThread(msgRouter, routerHandler);
+  }
+}
+
 }  // namespace
 
 JNIEXPORT jobject JNICALL
@@ -66,6 +106,15 @@ JNIEXPORT void JNICALL
 Java_org_cef_browser_CefMessageRouter_1N_N_1Dispose(JNIEnv* env,
                                                     jobject obj,
                                                     jlong self) {
+  // A registered handler is never garbage collected, so remove all. Do not wait
+  // here, because the garbage collector may have called. The router needs no
+  // cleanup if CEF is not running.
+  CefRefPtr<CefMessageRouter> msgRouter = GetSelf(self);
+  if (msgRouter && g_handler_added && Context::GetInstance()) {
+    CefPostTask(TID_UI,
+                base::BindOnce(&RemoveAllHandlersOnUIThread, msgRouter));
+  }
+
   SetCefForJNIObject<CefMessageRouterBrowserSide>(env, obj, nullptr,
                                                   kCefClassName);
 }
@@ -93,13 +142,18 @@ Java_org_cef_browser_CefMessageRouter_1N_N_1AddHandler(JNIEnv* env,
           base::BindOnce(
               [](CefRefPtr<CefMessageRouter> msgRouter,
                  CefRefPtr<MessageRouterHandler> routerHandler, bool first) {
-                if (!msgRouter->AddHandler(routerHandler.get(), first))
+                if (msgRouter->AddHandler(routerHandler.get(), first)) {
+                  GetRegisteredHandlers()[msgRouter.get()].insert(
+                      routerHandler);
+                } else {
                   routerHandler->RemoveRegistration();
+                }
               },
               msgRouter, routerHandler, (jfirst != JNI_FALSE)))) {
     routerHandler->RemoveRegistration();
     return JNI_FALSE;
   }
+  g_handler_added = true;
   return JNI_TRUE;
 }
 
@@ -122,14 +176,8 @@ Java_org_cef_browser_CefMessageRouter_1N_N_1RemoveHandler(
   // Keep the handler alive and registered until that dispatch has unwound,
   // then remove it and cancel the now-recorded query before releasing JNI
   // ownership. Other routers and queued adds retain their own registrations.
-  return CefPostTask(TID_UI,
-                     base::BindOnce(
-                         [](CefRefPtr<CefMessageRouter> msgRouter,
-                            CefRefPtr<MessageRouterHandler> routerHandler) {
-                           if (msgRouter->RemoveHandler(routerHandler.get()))
-                             routerHandler->RemoveRegistration();
-                         },
-                         msgRouter, routerHandler))
+  return CefPostTask(TID_UI, base::BindOnce(&RemoveHandlerOnUIThread, msgRouter,
+                                            routerHandler))
              ? JNI_TRUE
              : JNI_FALSE;
 }

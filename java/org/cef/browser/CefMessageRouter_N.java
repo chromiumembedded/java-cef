@@ -10,6 +10,9 @@ import org.cef.handler.CefMessageRouterHandler;
 class CefMessageRouter_N extends CefMessageRouter implements CefNative {
     // Used internally to store a pointer to the CEF object.
     private long N_CefHandle = 0;
+    // Orders adding a handler and dispose(). Lock the monitor of the handler first: native code
+    // needs it, and dispose() must not wait for it.
+    private final Object lock_ = new Object();
 
     @Override
     public void setNativeRef(String identifer, long nativeRef) {
@@ -37,7 +40,9 @@ class CefMessageRouter_N extends CefMessageRouter implements CefNative {
     @Override
     public void dispose() {
         try {
-            N_Dispose(N_CefHandle);
+            synchronized (lock_) {
+                N_Dispose(N_CefHandle);
+            }
         } catch (UnsatisfiedLinkError ule) {
             ule.printStackTrace();
         }
@@ -45,8 +50,13 @@ class CefMessageRouter_N extends CefMessageRouter implements CefNative {
 
     @Override
     public boolean addHandler(CefMessageRouterHandler handler, boolean first) {
+        if (handler == null) return false;
         try {
-            return N_AddHandler(N_CefHandle, handler, first);
+            synchronized (handler) {
+                synchronized (lock_) {
+                    return N_AddHandler(N_CefHandle, handler, first);
+                }
+            }
         } catch (UnsatisfiedLinkError ule) {
             ule.printStackTrace();
             return false;
