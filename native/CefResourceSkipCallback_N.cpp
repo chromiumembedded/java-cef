@@ -8,14 +8,10 @@
 
 namespace {
 
-CefRefPtr<CefResourceSkipCallback> GetSelf(jlong self) {
-  return reinterpret_cast<CefResourceSkipCallback*>(self);
-}
-
-void ClearSelf(JNIEnv* env, jobject obj) {
-  // Clear the reference added in ResourceHandler.
-  SetCefForJNIObject<CefResourceSkipCallback>(env, obj, nullptr,
-                                              "CefResourceSkipCallback");
+CefRefPtr<CefResourceSkipCallback> TakeSelf(JNIEnv* env, jobject obj) {
+  // Take the reference added in ResourceHandler.
+  return GetCefFromJNICallback<CefResourceSkipCallback>(
+      env, obj, "CefResourceSkipCallback", true);
 }
 
 }  // namespace
@@ -26,9 +22,8 @@ Java_org_cef_callback_CefResourceSkipCallback_1N_N_1Continue(
     jobject obj,
     jlong self,
     jlong bytes_skipped) {
-  CefRefPtr<CefResourceSkipCallback> callback = GetSelf(self);
+  CefRefPtr<CefResourceSkipCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
   callback->Continue(bytes_skipped);
-  ClearSelf(env, obj);
 }

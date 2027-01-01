@@ -8,14 +8,12 @@
 
 namespace {
 
-CefRefPtr<CefDownloadItemCallback> GetSelf(jlong self) {
-  return reinterpret_cast<CefDownloadItemCallback*>(self);
-}
-
-void ClearSelf(JNIEnv* env, jobject obj) {
-  // Clear the reference added in DownloadHandler::OnDownloadUpdated.
-  SetCefForJNIObject<CefDownloadItemCallback>(env, obj, nullptr,
-                                              "CefDownloadItemCallback");
+// |take| removes the reference added in DownloadHandler::OnDownloadUpdated.
+CefRefPtr<CefDownloadItemCallback> GetSelf(JNIEnv* env,
+                                           jobject obj,
+                                           bool take) {
+  return GetCefFromJNICallback<CefDownloadItemCallback>(
+      env, obj, "CefDownloadItemCallback", take);
 }
 
 }  // namespace
@@ -24,18 +22,17 @@ JNIEXPORT void JNICALL
 Java_org_cef_callback_CefDownloadItemCallback_1N_N_1Cancel(JNIEnv* env,
                                                            jobject obj,
                                                            jlong self) {
-  CefRefPtr<CefDownloadItemCallback> callback = GetSelf(self);
+  CefRefPtr<CefDownloadItemCallback> callback = GetSelf(env, obj, true);
   if (!callback)
     return;
   callback->Cancel();
-  ClearSelf(env, obj);
 }
 
 JNIEXPORT void JNICALL
 Java_org_cef_callback_CefDownloadItemCallback_1N_N_1Pause(JNIEnv* env,
                                                           jobject obj,
                                                           jlong self) {
-  CefRefPtr<CefDownloadItemCallback> callback = GetSelf(self);
+  CefRefPtr<CefDownloadItemCallback> callback = GetSelf(env, obj, false);
   if (!callback)
     return;
   callback->Pause();
@@ -45,7 +42,7 @@ JNIEXPORT void JNICALL
 Java_org_cef_callback_CefDownloadItemCallback_1N_N_1Resume(JNIEnv* env,
                                                            jobject obj,
                                                            jlong self) {
-  CefRefPtr<CefDownloadItemCallback> callback = GetSelf(self);
+  CefRefPtr<CefDownloadItemCallback> callback = GetSelf(env, obj, false);
   if (!callback)
     return;
   callback->Resume();
@@ -55,9 +52,8 @@ JNIEXPORT void JNICALL
 Java_org_cef_callback_CefDownloadItemCallback_1N_N_1Dispose(JNIEnv* env,
                                                             jobject obj,
                                                             jlong self) {
-  CefRefPtr<CefDownloadItemCallback> callback = GetSelf(self);
+  CefRefPtr<CefDownloadItemCallback> callback = GetSelf(env, obj, true);
   if (!callback)
     return;
   // Intentionally not executing any callback methods here.
-  ClearSelf(env, obj);
 }

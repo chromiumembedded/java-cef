@@ -216,6 +216,8 @@ jobject GetJNIBrowser(JNIEnv* env, CefRefPtr<CefBrowser> browser) {
 
 }  // namespace
 
+std::mutex g_callback_ref_lock;
+
 // static
 const int ScopedJNIEnv::kDefaultLocalCapacity = 1024;
 

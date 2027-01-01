@@ -8,14 +8,10 @@
 
 namespace {
 
-CefRefPtr<CefResourceReadCallback> GetSelf(jlong self) {
-  return reinterpret_cast<CefResourceReadCallback*>(self);
-}
-
-void ClearSelf(JNIEnv* env, jobject obj) {
-  // Clear the reference added in ResourceHandler.
-  SetCefForJNIObject<CefResourceReadCallback>(env, obj, nullptr,
-                                              "CefResourceReadCallback");
+CefRefPtr<CefResourceReadCallback> TakeSelf(JNIEnv* env, jobject obj) {
+  // Take the reference added in ResourceHandler.
+  return GetCefFromJNICallback<CefResourceReadCallback>(
+      env, obj, "CefResourceReadCallback", true);
 }
 
 }  // namespace
@@ -28,7 +24,7 @@ Java_org_cef_callback_CefResourceReadCallback_1N_N_1Continue(
     jint bytes_read,
     jlong nativeBufferRef,
     jbyteArray javaBuffer) {
-  CefRefPtr<CefResourceReadCallback> callback = GetSelf(self);
+  CefRefPtr<CefResourceReadCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
 
@@ -45,5 +41,4 @@ Java_org_cef_callback_CefResourceReadCallback_1N_N_1Continue(
   }
 
   callback->Continue(bytes_read);
-  ClearSelf(env, obj);
 }

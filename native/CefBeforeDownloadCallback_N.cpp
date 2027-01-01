@@ -9,14 +9,10 @@
 
 namespace {
 
-CefRefPtr<CefBeforeDownloadCallback> GetSelf(jlong self) {
-  return reinterpret_cast<CefBeforeDownloadCallback*>(self);
-}
-
-void ClearSelf(JNIEnv* env, jobject obj) {
-  // Clear the reference added in DownloadHandler::OnBeforeDownload.
-  SetCefForJNIObject<CefBeforeDownloadCallback>(env, obj, nullptr,
-                                                "CefBeforeDownloadCallback");
+CefRefPtr<CefBeforeDownloadCallback> TakeSelf(JNIEnv* env, jobject obj) {
+  // Take the reference added in DownloadHandler::OnBeforeDownload.
+  return GetCefFromJNICallback<CefBeforeDownloadCallback>(
+      env, obj, "CefBeforeDownloadCallback", true);
 }
 
 }  // namespace
@@ -28,10 +24,9 @@ Java_org_cef_callback_CefBeforeDownloadCallback_1N_N_1Continue(
     jlong self,
     jstring jdownloadPath,
     jboolean jshowDialog) {
-  CefRefPtr<CefBeforeDownloadCallback> callback = GetSelf(self);
+  CefRefPtr<CefBeforeDownloadCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
   callback->Continue(GetJNIString(env, jdownloadPath),
                      jshowDialog != JNI_FALSE);
-  ClearSelf(env, obj);
 }

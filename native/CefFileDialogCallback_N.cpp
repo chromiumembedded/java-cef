@@ -9,14 +9,10 @@
 
 namespace {
 
-CefRefPtr<CefFileDialogCallback> GetSelf(jlong self) {
-  return reinterpret_cast<CefFileDialogCallback*>(self);
-}
-
-void ClearSelf(JNIEnv* env, jobject obj) {
-  // Clear the reference added in DialogHandler::OnFileDialog.
-  SetCefForJNIObject<CefFileDialogCallback>(env, obj, nullptr,
-                                            "CefFileDialogCallback");
+CefRefPtr<CefFileDialogCallback> TakeSelf(JNIEnv* env, jobject obj) {
+  // Take the reference added in DialogHandler::OnFileDialog.
+  return GetCefFromJNICallback<CefFileDialogCallback>(
+      env, obj, "CefFileDialogCallback", true);
 }
 
 }  // namespace
@@ -26,24 +22,21 @@ Java_org_cef_callback_CefFileDialogCallback_1N_N_1Continue(JNIEnv* env,
                                                            jobject obj,
                                                            jlong self,
                                                            jobject jFilePaths) {
-  CefRefPtr<CefFileDialogCallback> callback = GetSelf(self);
+  CefRefPtr<CefFileDialogCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
 
   std::vector<CefString> filePaths;
   GetJNIStringVector(env, jFilePaths, filePaths);
   callback->Continue(filePaths);
-
-  ClearSelf(env, obj);
 }
 
 JNIEXPORT void JNICALL
 Java_org_cef_callback_CefFileDialogCallback_1N_N_1Cancel(JNIEnv* env,
                                                          jobject obj,
                                                          jlong self) {
-  CefRefPtr<CefFileDialogCallback> callback = GetSelf(self);
+  CefRefPtr<CefFileDialogCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
   callback->Cancel();
-  ClearSelf(env, obj);
 }
