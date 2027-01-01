@@ -626,7 +626,19 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
 
         // In order to grab a screenshot of the browser window, we need to get the OpenGL internals
         // from the GLCanvas that displays the browser.
-        GL2 gl = canvas_.getGL().getGL2();
+        GL currentGl = canvas_.getGL();
+        boolean closed = isClosed();
+        // There is no GL context before the component is shown in a window. A hidden
+        // component has one but is not painted, which other threads wait for below.
+        if (closed || currentGl == null
+                || (!SwingUtilities.isEventDispatchThread() && !canvas_.isShowing())) {
+            CompletableFuture<BufferedImage> failed = new CompletableFuture<BufferedImage>();
+            failed.completeExceptionally(new IllegalStateException(closed
+                            ? "The browser is closed"
+                            : "The browser component is not shown in a window or not painted yet"));
+            return failed;
+        }
+        GL2 gl = currentGl.getGL2();
         int textureId = renderer_.getTextureID();
 
         // This mirrors the two ways in which CefRenderer may render images internally - either via
