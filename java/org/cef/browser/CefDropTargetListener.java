@@ -7,6 +7,7 @@ package org.cef.browser;
 import org.cef.callback.CefDragData;
 import org.cef.misc.EventFlags;
 
+import java.awt.Point;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.dnd.DnDConstants;
@@ -19,11 +20,11 @@ import java.io.File;
 import java.util.List;
 
 class CefDropTargetListener implements DropTargetListener {
+    private final CefDropAnswers answers_ = new CefDropAnswers();
     private CefBrowser_N browser_;
     private CefDragData dragData_ = null;
     private int dragOperations_ = CefDragData.DragOperations.DRAG_OPERATION_COPY;
     private int dragModifiers_ = EventFlags.EVENTFLAG_NONE;
-    private int acceptOperations_ = DnDConstants.ACTION_COPY;
 
     CefDropTargetListener(CefBrowser_N browser) {
         browser_ = browser;
@@ -32,6 +33,8 @@ class CefDropTargetListener implements DropTargetListener {
     @Override
     public void dragEnter(DropTargetDragEvent event) {
         CreateDragData(event);
+        answers_.startDrag();
+        ask(event.getLocation());
         browser_.dragTargetDragEnter(
                 dragData_, event.getLocation(), dragModifiers_, dragOperations_);
     }
@@ -46,14 +49,31 @@ class CefDropTargetListener implements DropTargetListener {
     @Override
     public void dragOver(DropTargetDragEvent event) {
         AssertDragData();
+        ask(event.getLocation());
         browser_.dragTargetDragOver(event.getLocation(), dragModifiers_, dragOperations_);
     }
 
     @Override
     public void dropActionChanged(DropTargetDragEvent event) {
-        AssertDragData();
-        acceptOperations_ = event.getDropAction();
-        switch (acceptOperations_) {
+        updateDragOperations(event);
+        // AWT does not call dragOver() for this event. Ask the page about the new action.
+        answers_.changeAction();
+        dragOver(event);
+    }
+
+    private void ask(Point location) {
+        // Nothing is sent before the native browser exists.
+        boolean sent = browser_.getNativeRef("CefBrowser") != 0;
+        answers_.ask(location, CefBrowserOsr.getDndAction(dragOperations_), sent);
+    }
+
+    // Called on the CEF UI thread with the page's answer to a dragEnter or dragOver.
+    void updatePageOperation(int operation) {
+        answers_.answer(CefBrowserOsr.getDndAction(operation));
+    }
+
+    private void updateDragOperations(DropTargetDragEvent event) {
+        switch (event.getDropAction()) {
             case DnDConstants.ACTION_LINK:
                 dragOperations_ = CefDragData.DragOperations.DRAG_OPERATION_LINK;
                 dragModifiers_ =
@@ -71,7 +91,6 @@ class CefDropTargetListener implements DropTargetListener {
                 // The user did not select an action, so use COPY as the default.
                 dragOperations_ = CefDragData.DragOperations.DRAG_OPERATION_COPY;
                 dragModifiers_ = EventFlags.EVENTFLAG_NONE;
-                acceptOperations_ = DnDConstants.ACTION_COPY;
                 break;
         }
     }
@@ -79,16 +98,21 @@ class CefDropTargetListener implements DropTargetListener {
     @Override
     public void drop(DropTargetDropEvent event) {
         AssertDragData();
+        int action = answers_.getResult(event.getLocation(), event.getDropAction());
         browser_.dragTargetDrop(event.getLocation(), dragModifiers_);
-        event.acceptDrop(acceptOperations_);
-        event.dropComplete(true);
+        if (action == DnDConstants.ACTION_NONE) {
+            event.rejectDrop();
+        } else {
+            event.acceptDrop(action);
+            event.dropComplete(true);
+        }
         ClearDragData();
     }
 
     private void CreateDragData(DropTargetDragEvent event) {
         assert dragData_ == null;
         dragData_ = createDragData(event);
-        dropActionChanged(event);
+        updateDragOperations(event);
     }
 
     private void AssertDragData() {

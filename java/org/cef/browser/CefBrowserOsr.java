@@ -91,6 +91,7 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
     private int depth = 32;
     private int depth_per_component = 8;
     private boolean isTransparent_;
+    private final CefDropTargetListener dropTargetListener_ = new CefDropTargetListener(this);
 
     private CopyOnWriteArrayList<Consumer<CefPaintEvent>> onPaintListeners =
             new CopyOnWriteArrayList<>();
@@ -342,7 +343,7 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
         });
 
         // Connect the Canvas with a drag and drop listener.
-        new DropTarget(canvas_, new CefDropTargetListener(this));
+        new DropTarget(canvas_, dropTargetListener_);
     }
 
     @Override
@@ -542,7 +543,7 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
         protected void unregisterListeners() {}
     };
 
-    private static int getDndAction(int mask) {
+    static int getDndAction(int mask) {
         // Default to copy if multiple operations are specified.
         int action = DnDConstants.ACTION_NONE;
         if ((mask & CefDragData.DragOperations.DRAG_OPERATION_COPY)
@@ -580,6 +581,7 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
 
     @Override
     public void updateDragCursor(CefBrowser browser, int operation) {
+        dropTargetListener_.updatePageOperation(operation);
         // TODO: Consider calling onCursorChange() if we want different cursors based on
         // |operation|.
     }
