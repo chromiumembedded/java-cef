@@ -4,9 +4,11 @@
 
 #include "CefURLRequest_N.h"
 
+#include "include/base/cef_callback.h"
 #include "include/cef_request.h"
 #include "include/cef_task.h"
 #include "include/cef_urlrequest.h"
+#include "include/wrapper/cef_closure_task.h"
 
 #include "critical_wait.h"
 #include "jni_scoped_helpers.h"
@@ -23,6 +25,14 @@ class URLRequest : public CefTask {
         request_(request),
         client_(client),
         waitCond_(&lock_) {}
+
+  ~URLRequest() override {
+    // CEF requires the request to be released on the thread that created it.
+    if (urlRequest_ && !CefCurrentlyOn(threadId_)) {
+      CefPostTask(threadId_, base::BindOnce([](CefRefPtr<CefURLRequest>) {},
+                                            std::move(urlRequest_)));
+    }
+  }
 
   bool Create() {
     if (!urlRequest_)
