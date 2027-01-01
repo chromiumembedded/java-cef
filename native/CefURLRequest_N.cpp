@@ -82,11 +82,13 @@ class URLRequest : public CefTask {
   CefRefPtr<CefResponse> response_;
 
   void Dispatch(URLRequestMode mode) {
-    mode_ = mode;
     if (CefCurrentlyOn(threadId_)) {
-      Execute();
+      // Don't take |lock_| here. Cancel() calls OnRequestComplete()
+      // synchronously, and the client may call back into this object.
+      Run(mode);
     } else {
       lock_.Lock();
+      mode_ = mode;
       CefPostTask(threadId_, this);
       waitCond_.Wait();
       lock_.Unlock();
@@ -95,7 +97,13 @@ class URLRequest : public CefTask {
 
   virtual void Execute() override {
     lock_.Lock();
-    switch (mode_) {
+    Run(mode_);
+    waitCond_.WakeUp();
+    lock_.Unlock();
+  }
+
+  void Run(URLRequestMode mode) {
+    switch (mode) {
       case REQ_CREATE:
         // TODO(JCEF): Add the ability to specify a CefRequestContext.
         urlRequest_ = CefURLRequest::Create(request_, client_.get(), nullptr);
@@ -113,8 +121,6 @@ class URLRequest : public CefTask {
         urlRequest_->Cancel();
         break;
     }
-    waitCond_.WakeUp();
-    lock_.Unlock();
   }
 
   IMPLEMENT_REFCOUNTING(URLRequest);
