@@ -5,6 +5,7 @@
 package tests.junittests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -119,6 +120,27 @@ class CefMessageRouterTest {
             frame.get().closeAndWait();
             // Release Java callback bindings after cancellation has detached them.
             for (CefQueryCallback callback : callbacks_) callback.failure(-1, "Test cleanup");
+        }
+    }
+
+    @Test
+    void handlerStaysAfterRemovalFromOtherRouter() throws Exception {
+        CefMessageRouter router = CefMessageRouter.create();
+        CefMessageRouter other = CefMessageRouter.create();
+        QueryHandler handler = new QueryHandler() {
+            @Override
+            protected boolean handle(String request, CefQueryCallback callback) {
+                callback.success("reply");
+                return true;
+            }
+        };
+        try {
+            assertTrue(router.addHandler(handler, true));
+            assertFalse(other.removeHandler(handler));
+            runPage("if(await ask('cefQuery','')!=='reply')throw 'wrong reply'", router);
+        } finally {
+            router.dispose();
+            other.dispose();
         }
     }
 
