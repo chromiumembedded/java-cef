@@ -4,7 +4,11 @@
 
 #include "CefBrowser_N.h"
 
+#include <chrono>
+#include <condition_variable>
 #include <limits>
+#include <memory>
+#include <mutex>
 
 #include "include/base/cef_callback.h"
 #include "include/cef_browser.h"
@@ -30,8 +34,6 @@
 
 #if defined(OS_LINUX)
 #include <map>
-#include <memory>
-#include <mutex>
 
 #include "util.h"
 #endif
@@ -41,7 +43,6 @@
 #endif
 
 #if defined(OS_WIN)
-#include <memory>
 #undef MOUSE_MOVED
 #endif
 
@@ -257,15 +258,22 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
   JNI_CALL_VOID_METHOD(env, objs->jbrowser, "notifyBrowserCreated", "()V");
 }
 
+// Shared by the waiting caller and the UI thread task, because the task may run
+// after the caller has given up.
+struct ZoomLevelRequest {
+  std::mutex lock;
+  std::condition_variable cond;
+  bool done = false;
+  double result = 0.0;
+};
+
 void getZoomLevel(CefRefPtr<CefBrowserHost> host,
-                  CriticalWait* waitCond,
-                  double* result) {
-  if (waitCond && result) {
-    waitCond->lock()->Lock();
-    *result = host->GetZoomLevel();
-    waitCond->WakeUp();
-    waitCond->lock()->Unlock();
-  }
+                  std::shared_ptr<ZoomLevelRequest> request) {
+  const double result = host->GetZoomLevel();
+  std::lock_guard<std::mutex> lock(request->lock);
+  request->result = result;
+  request->done = true;
+  request->cond.notify_one();
 }
 
 void executeDevToolsMethod(CefRefPtr<CefBrowserHost> host,
@@ -821,12 +829,14 @@ Java_org_cef_browser_CefBrowser_1N_N_1GetZoomLevel(JNIEnv* env, jobject obj) {
   if (CefCurrentlyOn(TID_UI))
     result = host->GetZoomLevel();
   else {
-    CriticalLock lock;
-    CriticalWait waitCond(&lock);
-    lock.Lock();
-    CefPostTask(TID_UI, base::BindOnce(getZoomLevel, host, &waitCond, &result));
-    waitCond.Wait(1000);
-    lock.Unlock();
+    auto request = std::make_shared<ZoomLevelRequest>();
+    if (CefPostTask(TID_UI, base::BindOnce(getZoomLevel, host, request))) {
+      std::unique_lock<std::mutex> lock(request->lock);
+      request->cond.wait_for(lock, std::chrono::seconds(1),
+                             [&request] { return request->done; });
+      // Still 0.0 if the UI thread didn't answer in time.
+      result = request->result;
+    }
   }
   return result;
 }
