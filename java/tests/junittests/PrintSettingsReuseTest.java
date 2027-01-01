@@ -94,6 +94,23 @@ class PrintSettingsReuseTest {
         assertTrue(runChild("twice").contains("RESULT printed"), "The second job did not finish");
     }
 
+    // The settings of onPrintSettings() belong to CEF. The dialog of another page must not take
+    // them during the call.
+    @Test
+    void settingsOfCef() throws Exception {
+        String output = runChild("cef");
+        assertTrue(output.contains("rejected: Print settings belong to CEF"), "Not rejected");
+        assertTrue(output.contains("RESULT printed"), "The jobs did not finish");
+    }
+
+    // The same, but another thread continues the dialog during onPrintSettings().
+    @Test
+    void settingsOfCefOnThread() throws Exception {
+        String output = runChild("cef-thread");
+        assertTrue(output.contains("rejected: Print settings belong to CEF"), "Not rejected");
+        assertTrue(output.contains("RESULT printed"), "The jobs did not finish");
+    }
+
     // Control: null settings cancel the job without an exception.
     @Test
     void nullSettings() throws Exception {
@@ -267,6 +284,16 @@ class PrintSettingsReuseTest {
                 public void onPrintSettings(
                         CefBrowser browser, CefPrintSettings settings, boolean getDefaults) {
                     setPage(settings);
+                    if (!mode.startsWith("cef") || waiting_ == null) return;
+                    // The dialog of the first page is still open.
+                    CefPrintDialogCallback first = waiting_;
+                    waiting_ = null;
+                    settings_ = settings;
+                    if (mode.equals("cef-thread"))
+                        runOnThreads(() -> continuePrinting(first));
+                    else
+                        continuePrinting(first);
+                    settings_ = createSettings();
                 }
 
                 @Override
@@ -280,6 +307,10 @@ class PrintSettingsReuseTest {
                         System.out.println("null accepted");
                     } else if (mode.equals("uncaught")) {
                         callback.Continue(settings_);
+                    } else if (mode.startsWith("cef") && browsers_.size() == 1) {
+                        // Leave this dialog open and print a second page.
+                        waiting_ = callback;
+                        SwingUtilities.invokeLater(() -> createBrowser(client));
                     } else if (mode.equals("dialogs") || mode.equals("threads")) {
                         if (waiting_ == null) {
                             // Leave this dialog open and show a second one.
@@ -332,7 +363,7 @@ class PrintSettingsReuseTest {
                 @Override
                 public void onPrintReset(CefBrowser browser) {
                     System.out.println("onPrintReset, printed: " + printed_);
-                    boolean twoDialogs = mode.equals("dialogs") || mode.equals("threads");
+                    boolean twoDialogs = mode.matches("dialogs|threads|cef|cef-thread");
                     if (printed_ < ++jobs_)
                         finish("not printed");
                     else if (jobs_ == (mode.equals("threads") ? 2 * ROUNDS : 2))

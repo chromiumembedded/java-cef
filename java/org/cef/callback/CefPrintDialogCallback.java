@@ -15,7 +15,9 @@ public interface CefPrintDialogCallback {
      * object for each print job.
      *
      * @throws IllegalArgumentException if |settings| is not valid, for example because it was
-     *         already used. The callback can still be executed after that.
+     *         already used, or if it is the object of {@link
+     *         org.cef.handler.CefPrintHandler#onPrintSettings}. The callback can still be executed
+     *         after that.
      */
     void Continue(CefPrintSettings settings);
 

@@ -31,7 +31,8 @@ public interface CefPrintHandler extends CefNative {
      *
      * @param browser The corresponding browser.
      * @param settings Populate with the desired print settings. Do not keep a reference to this
-     *         object outside of this callback.
+     *         object outside of this callback. {@link CefPrintDialogCallback#Continue} rejects it
+     *         with an IllegalArgumentException.
      * @param getDefaults If true |settings| should be populated with the default print settings.
      */
     void onPrintSettings(CefBrowser browser, CefPrintSettings settings, boolean getDefaults);

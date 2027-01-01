@@ -29,7 +29,10 @@ class CefPrintDialogCallback_N extends CefNativeAdapter implements CefPrintDialo
                         + "already used or disposed. Create new settings for each print job.");
             }
             try {
-                N_Continue(getNativeRef(null), settings);
+                if (!N_Continue(getNativeRef(null), settings)) {
+                    throw new IllegalArgumentException("Print settings belong to CEF. Create new "
+                            + "settings instead of using those of onPrintSettings().");
+                }
             } catch (UnsatisfiedLinkError ule) {
                 ule.printStackTrace();
             }
@@ -45,6 +48,6 @@ class CefPrintDialogCallback_N extends CefNativeAdapter implements CefPrintDialo
         }
     }
 
-    private final native void N_Continue(long self, CefPrintSettings settings);
+    private final native boolean N_Continue(long self, CefPrintSettings settings);
     private final native void N_Cancel(long self);
 }

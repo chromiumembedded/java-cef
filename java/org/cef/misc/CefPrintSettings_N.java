@@ -14,6 +14,10 @@ class CefPrintSettings_N extends CefPrintSettings implements CefNative {
     // Used internally to store a pointer to the CEF object.
     private long N_CefHandle = 0;
 
+    // Set by the native code for the object of CefPrintHandler.onPrintSettings(). CEF takes its
+    // contents after that call, so CefPrintDialogCallback.Continue() must not use it.
+    private boolean ownedByCef_ = false;
+
     @Override
     public void setNativeRef(String identifer, long nativeRef) {
         N_CefHandle = nativeRef;
