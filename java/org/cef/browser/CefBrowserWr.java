@@ -128,7 +128,8 @@ class CefBrowserWr extends CefBrowser_N {
                 // Remove mouse-moved events if the position of the cursor hasn't
                 // changed.
                 if (pt.equals(lastPos)) return;
-                lastPos = pt;
+                // A copy: |pt| is converted to window coordinates below.
+                lastPos = new Point(pt);
 
                 // Change mouse-moved event to mouse-dragged event if the left mouse
                 // button is pressed.
