@@ -27,6 +27,8 @@ public abstract class CefResponse {
 
     /**
      * Create a new CefRequest object.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefResponse create() {
         return CefResponse_N.createNative();

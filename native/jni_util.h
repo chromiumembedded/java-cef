@@ -31,6 +31,11 @@ HWND GetHwndOfCanvas(jobject canvas, JNIEnv* env);
 unsigned long GetDrawableOfCanvas(jobject canvas, JNIEnv* env);
 #endif
 
+// Returns true if CefInitialize() has set the API version, without which CEF
+// ends the process when an object is created. Otherwise throws
+// IllegalStateException, and the caller must return to Java.
+bool CheckCefInitialized(JNIEnv* env);
+
 // Create a new JNI object and call the default constructor.
 jobject NewJNIObject(JNIEnv* env, jclass cls);
 jobject NewJNIObject(JNIEnv* env, const char* class_name);

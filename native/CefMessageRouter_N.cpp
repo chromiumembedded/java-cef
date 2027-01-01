@@ -77,7 +77,10 @@ Java_org_cef_browser_CefMessageRouter_1N_N_1AddHandler(JNIEnv* env,
                                                        jobject jrouterHandler,
                                                        jboolean jfirst) {
   CefRefPtr<CefMessageRouter> msgRouter = GetSelf(self);
-  if (!msgRouter)
+  if (!msgRouter || !jrouterHandler)
+    return JNI_FALSE;
+
+  if (!CheckCefInitialized(env))
     return JNI_FALSE;
 
   CefRefPtr<MessageRouterHandler> routerHandler =
@@ -143,6 +146,9 @@ Java_org_cef_browser_CefMessageRouter_1N_N_1CancelPending(
     jobject jrouterHandler) {
   CefRefPtr<CefMessageRouter> msgRouter = GetSelf(self);
   if (!msgRouter)
+    return;
+
+  if (!CheckCefInitialized(env))
     return;
 
   // Browser and/or routerHandler may be null.

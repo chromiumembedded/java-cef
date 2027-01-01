@@ -37,6 +37,8 @@ public abstract class CefDragData {
 
     /**
      * Create a new CefDragData object.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefDragData create() {
         return CefDragData_N.createNative();

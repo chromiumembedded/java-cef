@@ -31,6 +31,8 @@ public abstract class CefRequestContext {
 
     /**
      * Returns the global context object.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefRequestContext getGlobalContext() {
         return CefRequestContext_N.getGlobalContextNative();
@@ -38,6 +40,8 @@ public abstract class CefRequestContext {
 
     /**
      * Creates a new context object with the specified handler.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefRequestContext createContext(CefRequestContextHandler handler) {
         return CefRequestContext_N.createNative(handler);
@@ -46,6 +50,8 @@ public abstract class CefRequestContext {
     /**
      * Creates a context using copied CEF settings and the optional handler.
      * A null settings value selects the same defaults as the original overload.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefRequestContext createContext(
             CefRequestContextSettings settings, CefRequestContextHandler handler) {

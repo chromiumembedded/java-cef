@@ -22,6 +22,9 @@ CefRefPtr<CefDragData> GetSelf(jlong self) {
 
 JNIEXPORT jobject JNICALL
 Java_org_cef_callback_CefDragData_1N_N_1Create(JNIEnv* env, jclass cls) {
+  if (!CheckCefInitialized(env))
+    return nullptr;
+
   CefRefPtr<CefDragData> dragData = CefDragData::Create();
   ScopedJNIDragData jdragData(env, dragData);
   return jdragData.Release();

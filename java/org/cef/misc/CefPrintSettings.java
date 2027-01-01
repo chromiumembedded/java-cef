@@ -60,6 +60,8 @@ public abstract class CefPrintSettings {
 
     /**
      * Create a new CefPrintSettings object.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefPrintSettings create() {
         return CefPrintSettings_N.createNative();

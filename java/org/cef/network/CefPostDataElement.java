@@ -30,6 +30,8 @@ public abstract class CefPostDataElement {
 
     /**
      * Create a new CefPostDataElement object.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefPostDataElement create() {
         return CefPostDataElement_N.createNative();

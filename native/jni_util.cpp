@@ -9,6 +9,7 @@
 
 #include "jni_scoped_helpers.h"
 
+#include "include/cef_api_hash.h"
 #include "include/cef_base.h"
 
 namespace {
@@ -35,6 +36,18 @@ void SetJavaClassLoader(JNIEnv* env, jobject javaClassLoader) {
 
 jobject GetJavaClassLoader() {
   return g_javaClassLoader;
+}
+
+bool CheckCefInitialized(JNIEnv* env) {
+  if (cef_api_version() != -1)
+    return true;
+
+  jclass cls = env->FindClass("java/lang/IllegalStateException");
+  if (cls) {
+    env->ThrowNew(cls,
+                  "CEF is not initialized. Call CefApp.createClient() first.");
+  }
+  return false;
 }
 
 jobject NewJNIObject(JNIEnv* env, jclass cls) {

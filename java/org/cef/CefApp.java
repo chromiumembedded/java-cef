@@ -352,11 +352,15 @@ public class CefApp extends CefAppHandlerAdapter {
      * the factory that matches the specified |scheme_name| and optional
      * |domain_name|. Returns false if an error occurs. This function may be
      * called on any thread in the browser process.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public boolean registerSchemeHandlerFactory(
             String schemeName, String domainName, CefSchemeHandlerFactory factory) {
         try {
             return N_RegisterSchemeHandlerFactory(schemeName, domainName, factory);
+        } catch (IllegalStateException err) {
+            throw err; // CEF is not initialized.
         } catch (Exception err) {
             err.printStackTrace();
         }

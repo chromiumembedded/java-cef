@@ -198,6 +198,8 @@ public abstract class CefMessageRouter {
 
     /**
      * Create a new router with the specified handler and default configuration.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefMessageRouter create(CefMessageRouterHandler handler) {
         return CefMessageRouter.create(null, handler);
@@ -205,6 +207,8 @@ public abstract class CefMessageRouter {
 
     /**
      * Create a new router with the specified handler and configuration.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefMessageRouter create(
             CefMessageRouterConfig config, CefMessageRouterHandler handler) {
@@ -235,6 +239,7 @@ public abstract class CefMessageRouter {
      * @param first If true the handler will be added as the first handler, otherwise it will be
      *         added as the last handler.
      * @return True if the handler is added successfully.
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public abstract boolean addHandler(CefMessageRouterHandler handler, boolean first);
 
@@ -256,6 +261,7 @@ public abstract class CefMessageRouter {
      *
      * @param browser The associated browser, or null.
      * @param handler The associated handler, or null.
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public abstract void cancelPending(CefBrowser browser, CefMessageRouterHandler handler);
 }
