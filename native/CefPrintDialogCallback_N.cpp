@@ -8,14 +8,10 @@
 
 namespace {
 
-CefRefPtr<CefPrintDialogCallback> GetSelf(jlong self) {
-  return reinterpret_cast<CefPrintDialogCallback*>(self);
-}
-
-void ClearSelf(JNIEnv* env, jobject obj) {
-  // Clear the reference added in PrintHandler::OnPrintDialog.
-  SetCefForJNIObject<CefPrintDialogCallback>(env, obj, nullptr,
-                                             "CefPrintDialogCallback");
+CefRefPtr<CefPrintDialogCallback> TakeSelf(JNIEnv* env, jobject obj) {
+  // Take the reference added in PrintHandler::OnPrintDialog.
+  return GetCefFromJNICallback<CefPrintDialogCallback>(
+      env, obj, "CefPrintDialogCallback", true);
 }
 
 }  // namespace
@@ -26,7 +22,7 @@ Java_org_cef_callback_CefPrintDialogCallback_1N_N_1Continue(
     jobject obj,
     jlong self,
     jobject jprintsettings) {
-  CefRefPtr<CefPrintDialogCallback> callback = GetSelf(self);
+  CefRefPtr<CefPrintDialogCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
 
@@ -37,16 +33,14 @@ Java_org_cef_callback_CefPrintDialogCallback_1N_N_1Continue(
   } else {
     callback->Cancel();
   }
-  ClearSelf(env, obj);
 }
 
 JNIEXPORT void JNICALL
 Java_org_cef_callback_CefPrintDialogCallback_1N_N_1Cancel(JNIEnv* env,
                                                           jobject obj,
                                                           jlong self) {
-  CefRefPtr<CefPrintDialogCallback> callback = GetSelf(self);
+  CefRefPtr<CefPrintDialogCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
   callback->Cancel();
-  ClearSelf(env, obj);
 }

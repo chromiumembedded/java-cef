@@ -9,13 +9,10 @@
 
 namespace {
 
-CefRefPtr<CefAuthCallback> GetSelf(jlong self) {
-  return reinterpret_cast<CefAuthCallback*>(self);
-}
-
-void ClearSelf(JNIEnv* env, jobject obj) {
-  // Clear the reference added in RequestHandler::GetAuthCredentials.
-  SetCefForJNIObject<CefAuthCallback>(env, obj, nullptr, "CefAuthCallback");
+CefRefPtr<CefAuthCallback> TakeSelf(JNIEnv* env, jobject obj) {
+  // Take the reference added in RequestHandler::GetAuthCredentials.
+  return GetCefFromJNICallback<CefAuthCallback>(env, obj, "CefAuthCallback",
+                                                true);
 }
 
 }  // namespace
@@ -26,20 +23,18 @@ Java_org_cef_callback_CefAuthCallback_1N_N_1Continue(JNIEnv* env,
                                                      jlong self,
                                                      jstring username,
                                                      jstring password) {
-  CefRefPtr<CefAuthCallback> callback = GetSelf(self);
+  CefRefPtr<CefAuthCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
   callback->Continue(GetJNIString(env, username), GetJNIString(env, password));
-  ClearSelf(env, obj);
 }
 
 JNIEXPORT void JNICALL
 Java_org_cef_callback_CefAuthCallback_1N_N_1Cancel(JNIEnv* env,
                                                    jobject obj,
                                                    jlong self) {
-  CefRefPtr<CefAuthCallback> callback = GetSelf(self);
+  CefRefPtr<CefAuthCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
   callback->Cancel();
-  ClearSelf(env, obj);
 }

@@ -9,15 +9,11 @@
 
 namespace {
 
-CefRefPtr<CefJSDialogCallback> GetSelf(jlong self) {
-  return reinterpret_cast<CefJSDialogCallback*>(self);
-}
-
-void ClearSelf(JNIEnv* env, jobject obj) {
-  // Clear the reference added in JSDialogHandler::OnJSDialog and
+CefRefPtr<CefJSDialogCallback> TakeSelf(JNIEnv* env, jobject obj) {
+  // Take the reference added in JSDialogHandler::OnJSDialog and
   // JSDialogHandler::OnBeforeUnloadDialog.
-  SetCefForJNIObject<CefJSDialogCallback>(env, obj, nullptr,
-                                          "CefJSDialogCallback");
+  return GetCefFromJNICallback<CefJSDialogCallback>(
+      env, obj, "CefJSDialogCallback", true);
 }
 
 }  // namespace
@@ -28,9 +24,8 @@ Java_org_cef_callback_CefJSDialogCallback_1N_N_1Continue(JNIEnv* env,
                                                          jlong self,
                                                          jboolean jsuccess,
                                                          jstring juser_input) {
-  CefRefPtr<CefJSDialogCallback> callback = GetSelf(self);
+  CefRefPtr<CefJSDialogCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
   callback->Continue((jsuccess != JNI_FALSE), GetJNIString(env, juser_input));
-  ClearSelf(env, obj);
 }

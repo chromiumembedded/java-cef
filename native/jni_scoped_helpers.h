@@ -7,6 +7,7 @@
 
 #include <jni.h>
 
+#include <mutex>
 #include <string>
 
 #include "include/cef_auth_callback.h"
@@ -448,6 +449,10 @@ bool SetCefForJNIObject(JNIEnv* env, jobject obj, T* base, const char* varName);
 template <class T>
 T* GetCefFromJNIObject(JNIEnv* env, jobject obj, const char* varName);
 
+// Held while the CEF object of a Java callback object is read or released.
+// Never held while the callback is executed.
+extern std::mutex g_callback_ref_lock;
+
 class ScopedJNIEnv {
  public:
   static const int kDefaultLocalCapacity;
@@ -620,7 +625,9 @@ class ScopedJNIObject : public ScopedJNIBase<jobject> {
 
   virtual ~ScopedJNIObject() {
     if (temporary_ && created_handle_) {
-      // Invalidate the Java object.
+      // Invalidate the Java object. If it is a callback, another thread may be
+      // executing it. |object_| keeps the CEF object alive under the lock.
+      std::lock_guard<std::mutex> lock(g_callback_ref_lock);
       SetCefForJNIObject<T>(env_, jhandle_, nullptr, cef_class_name_);
     }
   }
@@ -977,6 +984,22 @@ T* GetCefFromJNIObject(JNIEnv* env, jobject obj, const char* varName) {
   if (previousValue != 0)
     return reinterpret_cast<T*>(previousValue);
   return nullptr;
+}
+
+// Retrieve the CEF callback object from a Cef*Callback_N object, which the
+// application may use on multiple threads. Returns nullptr if the callback was
+// already executed. If |take| is true the Java object gives up its reference,
+// so that only the first caller can execute a single use callback.
+template <class T>
+CefRefPtr<T> GetCefFromJNICallback(JNIEnv* env,
+                                   jobject obj,
+                                   const char* varName,
+                                   bool take) {
+  std::lock_guard<std::mutex> lock(g_callback_ref_lock);
+  CefRefPtr<T> callback = GetCefFromJNIObject<T>(env, obj, varName);
+  if (callback && take)
+    SetCefForJNIObject<T>(env, obj, nullptr, varName);
+  return callback;
 }
 
 #endif  // JCEF_NATIVE_JNI_SCOPED_HELPERS_H_

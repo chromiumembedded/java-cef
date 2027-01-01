@@ -9,14 +9,10 @@
 
 namespace {
 
-CefRefPtr<CefPrintJobCallback> GetSelf(jlong self) {
-  return reinterpret_cast<CefPrintJobCallback*>(self);
-}
-
-void ClearSelf(JNIEnv* env, jobject obj) {
-  // Clear the reference added in PrintJobHandler::OnPrintJob.
-  SetCefForJNIObject<CefPrintJobCallback>(env, obj, nullptr,
-                                          "CefPrintJobCallback");
+CefRefPtr<CefPrintJobCallback> TakeSelf(JNIEnv* env, jobject obj) {
+  // Take the reference added in PrintJobHandler::OnPrintJob.
+  return GetCefFromJNICallback<CefPrintJobCallback>(
+      env, obj, "CefPrintJobCallback", true);
 }
 
 }  // namespace
@@ -25,9 +21,8 @@ JNIEXPORT void JNICALL
 Java_org_cef_callback_CefPrintJobCallback_1N_N_1Continue(JNIEnv* env,
                                                          jobject obj,
                                                          jlong self) {
-  CefRefPtr<CefPrintJobCallback> callback = GetSelf(self);
+  CefRefPtr<CefPrintJobCallback> callback = TakeSelf(env, obj);
   if (!callback)
     return;
   callback->Continue();
-  ClearSelf(env, obj);
 }
