@@ -45,6 +45,13 @@ void PrintHandler::OnPrintStart(CefRefPtr<CefBrowser> browser) {
 
   ScopedJNIBrowser jbrowser(env, browser);
 
+  // Keep the Java browser for OnPrintReset.
+  if (jbrowser) {
+    printing_browsers_.emplace(
+        browser->GetIdentifier(),
+        std::make_unique<ScopedJNIObjectGlobal>(env, jbrowser.get()));
+  }
+
   JNI_CALL_VOID_METHOD(env, handle_, "onPrintStart",
                        "(Lorg/cef/browser/CefBrowser;)V", jbrowser.get());
 }
@@ -131,8 +138,18 @@ void PrintHandler::OnPrintReset(CefRefPtr<CefBrowser> browser) {
 
   ScopedJNIBrowser jbrowser(env, browser);
 
+  // A browser that has closed is not found any more. Pass the object that
+  // OnPrintStart received.
+  std::unique_ptr<ScopedJNIObjectGlobal> jstarted;
+  const auto it = printing_browsers_.find(browser->GetIdentifier());
+  if (it != printing_browsers_.end()) {
+    jstarted = std::move(it->second);
+    printing_browsers_.erase(it);
+  }
+
   JNI_CALL_VOID_METHOD(env, handle_, "onPrintReset",
-                       "(Lorg/cef/browser/CefBrowser;)V", jbrowser.get());
+                       "(Lorg/cef/browser/CefBrowser;)V",
+                       jstarted ? jstarted->get() : jbrowser.get());
 }
 
 CefSize PrintHandler::GetPdfPaperSize(CefRefPtr<CefBrowser> browser,

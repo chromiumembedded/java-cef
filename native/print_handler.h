@@ -8,6 +8,9 @@
 
 #include <jni.h>
 
+#include <map>
+#include <memory>
+
 #include "include/cef_print_handler.h"
 
 #include "jni_scoped_helpers.h"
@@ -41,6 +44,10 @@ class PrintHandler : public CefPrintHandler {
 
  protected:
   ScopedJNIObjectGlobal handle_;
+
+  // Java browsers of the print jobs in progress, by browser identifier. Only
+  // accessed on the browser process UI thread.
+  std::multimap<int, std::unique_ptr<ScopedJNIObjectGlobal>> printing_browsers_;
 
   // Include the default reference counting implementation.
   IMPLEMENT_REFCOUNTING(PrintHandler);

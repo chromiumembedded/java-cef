@@ -62,7 +62,7 @@ public interface CefPrintHandler extends CefNative {
     /**
      * Called to reset client state related to printing.
      *
-     * @param browser The corresponding browser.
+     * @param browser The corresponding browser, as in onPrintStart(). It may be closed already.
      */
     void onPrintReset(CefBrowser browser);
 
