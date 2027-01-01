@@ -153,12 +153,17 @@ Java_org_cef_callback_CefDragData_1N_N_1GetFileContents(JNIEnv* env,
                                                         jlong self,
                                                         jobject jstream) {
   CefRefPtr<CefDragData> dragData = GetSelf(self);
-  if (!dragData || !jstream)
+  if (!dragData)
     return 0;
 
-  CefRefPtr<CefWriteHandler> handler = new WriteHandler(env, jstream);
-  return (jint)dragData->GetFileContents(
-      CefStreamWriter::CreateForHandler(handler));
+  // Without a writer CEF only returns the size of the contents.
+  CefRefPtr<CefStreamWriter> writer;
+  if (jstream) {
+    writer = CefStreamWriter::CreateForHandler(new WriteHandler(env, jstream));
+    if (!writer)
+      return 0;
+  }
+  return (jint)dragData->GetFileContents(writer);
 }
 
 JNIEXPORT jstring JNICALL
