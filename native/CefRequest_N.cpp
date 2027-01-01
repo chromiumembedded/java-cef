@@ -318,7 +318,6 @@ Java_org_cef_network_CefRequest_1N_N_1Set(JNIEnv* env,
 
   CefRequest::HeaderMap headerMap;
   GetJNIStringMultiMap(env, jheaderMap, headerMap);
-  request->SetHeaderMap(headerMap);
 
   ScopedJNIPostData postDataObj(env);
   if (jpostData) {
