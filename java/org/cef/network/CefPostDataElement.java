@@ -106,23 +106,23 @@ public abstract class CefPostDataElement {
                 asText = true;
         }
 
-        String returnValue = "";
+        StringBuilder returnValue = new StringBuilder();
 
         if (getType() == Type.PDE_TYPE_BYTES) {
             int setBytes = getBytes(bytes.length, bytes);
-            returnValue += "    Content-Length: " + bytesCnt + "\n";
+            returnValue.append("    Content-Length: ").append(bytesCnt).append("\n");
             if (asText) {
-                returnValue += "\n    " + new String(bytes);
+                returnValue.append("\n    ").append(new String(bytes));
             } else {
                 for (int i = 0; i < setBytes; i++) {
-                    if (i % 40 == 0) returnValue += "\n    ";
-                    returnValue += String.format("%02X", bytes[i]) + " ";
+                    if (i % 40 == 0) returnValue.append("\n    ");
+                    returnValue.append(String.format("%02X", bytes[i])).append(" ");
                 }
             }
-            returnValue += "\n";
+            returnValue.append("\n");
         } else if (getType() == Type.PDE_TYPE_FILE) {
-            returnValue += "\n    Bytes of file: " + getFile() + "\n";
+            returnValue.append("\n    Bytes of file: ").append(getFile()).append("\n");
         }
-        return returnValue;
+        return returnValue.toString();
     }
 }
