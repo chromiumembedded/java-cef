@@ -24,12 +24,14 @@ import org.cef.handler.CefCursorInfo;
 import org.cef.handler.CefRenderHandler;
 import org.cef.handler.CefScreenInfo;
 
+import java.awt.AWTKeyStroke;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
+import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
@@ -43,6 +45,7 @@ import java.awt.dnd.DragSourceDropEvent;
 import java.awt.dnd.DropTarget;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
@@ -64,6 +67,7 @@ import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -327,6 +331,14 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
         });
 
         canvas_.setFocusable(true);
+        // Tab and Shift+Tab are for the page, which calls CefFocusHandler.onTakeFocus()
+        // when the focus leaves it. With Ctrl they move the AWT focus, as in a JTextArea.
+        canvas_.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS,
+                Collections.singleton(
+                        AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, InputEvent.CTRL_DOWN_MASK)));
+        canvas_.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS,
+                Collections.singleton(AWTKeyStroke.getAWTKeyStroke(
+                        KeyEvent.VK_TAB, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK)));
         canvas_.addFocusListener(new FocusListener() {
             @Override
             public void focusLost(FocusEvent e) {

@@ -445,27 +445,23 @@ public class CefClient extends CefClientHandler
     public void onTakeFocus(CefBrowser browser, boolean next) {
         if (browser == null) return;
 
-        browser.setFocus(false);
-        Container parent = browser.getUIComponent().getParent();
-        if (parent != null) {
-            FocusTraversalPolicy policy = null;
-            while (parent != null) {
-                policy = parent.getFocusTraversalPolicy();
-                if (policy != null) break;
-                parent = parent.getParent();
-            }
-            if (policy != null) {
-                Component nextComp = next
-                        ? policy.getComponentAfter(parent, browser.getUIComponent())
-                        : policy.getComponentBefore(parent, browser.getUIComponent());
-                if (nextComp == null) {
-                    policy.getDefaultComponent(parent).requestFocus();
-                } else {
-                    nextComp.requestFocus();
-                }
-            }
+        Component component = browser.getUIComponent();
+        Component nextComp = null;
+        // Not the parent's policy: a policy provider only knows its own components.
+        Container root = component.getFocusCycleRootAncestor();
+        if (root != null) {
+            FocusTraversalPolicy policy = root.getFocusTraversalPolicy();
+            nextComp = next ? policy.getComponentAfter(root, component)
+                            : policy.getComponentBefore(root, component);
+            if (nextComp == null) nextComp = policy.getDefaultComponent(root);
         }
-        focusedBrowser_ = null;
+        // A browser that is its own next component keeps the focus. AWT ignores a request
+        // from the focus owner, so nothing would give the focus back to the page.
+        if (nextComp != component) {
+            browser.setFocus(false);
+            if (nextComp != null) nextComp.requestFocus();
+            focusedBrowser_ = null;
+        }
         if (focusHandler_ != null) focusHandler_.onTakeFocus(browser, next);
     }
 
