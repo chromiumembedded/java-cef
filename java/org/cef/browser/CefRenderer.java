@@ -16,6 +16,11 @@ import org.cef.handler.CefMacOsIOSurface;
 import java.awt.Rectangle;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import javax.swing.SwingUtilities;
 
 class CefRenderer {
     private static final int CEF_COLOR_TYPE_BGRA_8888 = 1;
@@ -188,15 +193,54 @@ class CefRenderer {
         original_popup_rect_.setBounds(0, 0, 0, 0);
     }
 
+    // Returns the parts of the page to copy for |rects|. An open popup is left out, as CEF paints
+    // it only when the popup itself changes. Closing it repaints the whole page.
+    private Rectangle[] excludePopup(Rectangle[] rects) {
+        List<Rectangle> parts = new ArrayList<>();
+        for (Rectangle rect : rects) {
+            if (rect.intersects(popup_rect_)) {
+                parts.addAll(Arrays.asList(SwingUtilities.computeDifference(rect, popup_rect_)));
+            } else {
+                parts.add(rect); // computeDifference() would return nothing.
+            }
+        }
+        return parts.toArray(new Rectangle[0]);
+    }
+
+    private void drawPixels(GL2 gl2, boolean popup, ByteBuffer buffer, int width, int height) {
+        Rectangle[] rects = {new Rectangle(0, 0, width, height)};
+        int offset_x = 0, offset_y = 0;
+        if (popup) {
+            if (popup_rect_.isEmpty()) return; // The popup is closed.
+            offset_x = popup_rect_.x;
+            offset_y = popup_rect_.y;
+        } else if (view_width_ == width && view_height_ == height) {
+            rects = excludePopup(rects);
+        } else {
+            view_width_ = width;
+            view_height_ = height;
+        }
+
+        gl2.glPixelZoom(1, -1);
+        gl2.glPixelStorei(GL2.GL_UNPACK_ROW_LENGTH, width);
+        for (Rectangle rect : rects) {
+            gl2.glPixelStorei(GL2.GL_UNPACK_SKIP_PIXELS, rect.x);
+            gl2.glPixelStorei(GL2.GL_UNPACK_SKIP_ROWS, rect.y);
+            // Start in the top left corner. Without a bitmap glBitmap() only moves the raster
+            // position, with y pointing up.
+            gl2.glRasterPos2f(-1, 1);
+            gl2.glBitmap(0, 0, 0, 0, offset_x + rect.x, -(offset_y + rect.y), null);
+            gl2.glDrawPixels(rect.width, rect.height, GL2.GL_BGRA, GL2.GL_UNSIGNED_BYTE, buffer);
+        }
+    }
+
     @SuppressWarnings("static-access")
     protected void onPaint(GL2 gl2, boolean popup, Rectangle[] dirtyRects, ByteBuffer buffer,
             int width, int height) {
         initialize(gl2);
 
         if (use_draw_pixels_) {
-            gl2.glRasterPos2f(-1, 1);
-            gl2.glPixelZoom(1, -1);
-            gl2.glDrawPixels(width, height, GL2.GL_BGRA, GL2.GL_UNSIGNED_BYTE, buffer);
+            drawPixels(gl2, popup, buffer, width, height);
             return;
         }
 
@@ -230,8 +274,7 @@ class CefRenderer {
                         gl2.GL_BGRA, gl2.GL_UNSIGNED_INT_8_8_8_8_REV, buffer);
             } else {
                 // Update just the dirty rectangles.
-                for (int i = 0; i < dirtyRects.length; ++i) {
-                    Rectangle rect = dirtyRects[i];
+                for (Rectangle rect : excludePopup(dirtyRects)) {
                     gl2.glPixelStorei(gl2.GL_UNPACK_SKIP_PIXELS, rect.x);
                     gl2.glPixelStorei(gl2.GL_UNPACK_SKIP_ROWS, rect.y);
                     gl2.glTexSubImage2D(gl2.GL_TEXTURE_2D, 0, rect.x, rect.y, rect.width,
@@ -294,10 +337,9 @@ class CefRenderer {
                         gl2.GL_BGRA, gl2.GL_UNSIGNED_INT_8_8_8_8_REV, null);
                 rects = new Rectangle[] {frame};
             } else {
-                // Copying the whole frame would erase a popup that did not repaint.
-                rects = new Rectangle[dirtyRects.length];
-                for (int i = 0; i < dirtyRects.length; ++i) {
-                    rects[i] = frame.intersection(dirtyRects[i]);
+                rects = excludePopup(dirtyRects);
+                for (int i = 0; i < rects.length; ++i) {
+                    rects[i] = frame.intersection(rects[i]);
                 }
             }
         } else if (popup_rect_.width > 0 && popup_rect_.height > 0) {
