@@ -175,9 +175,6 @@ public class UrlRequestDialog extends JDialog {
         addRequestFlag(flagsPanel, "Report Upload Progress",
                 CefUrlRequestFlags.UR_FLAG_REPORT_UPLOAD_PROGRESS,
                 "If set upload progress events will be generated when a request has a body", false);
-        addRequestFlag(flagsPanel, "Report RawHeaders",
-                CefUrlRequestFlags.UR_FLAG_REPORT_RAW_HEADERS,
-                "If set the headers sent and received for the request will be recorded", false);
         addRequestFlag(flagsPanel, "No download data", CefUrlRequestFlags.UR_FLAG_NO_DOWNLOAD_DATA,
                 "If set the CefURLRequestClient.onDownloadData method will not be called", false);
         addRequestFlag(flagsPanel, "No retry on 5xx", CefUrlRequestFlags.UR_FLAG_NO_RETRY_ON_5XX,
