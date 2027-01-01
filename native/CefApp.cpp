@@ -72,13 +72,14 @@ Java_org_cef_CefApp_N_1RegisterSchemeHandlerFactory(JNIEnv* env,
                                                     jstring jSchemeName,
                                                     jstring jDomainName,
                                                     jobject jFactory) {
-  if (!jFactory)
-    return JNI_FALSE;
-
-  CefRefPtr<SchemeHandlerFactory> factory =
-      new SchemeHandlerFactory(env, jFactory);
-  if (!factory)
-    return JNI_FALSE;
+  // A null factory is passed on as is: CEF removes the factory registered for
+  // the scheme and domain.
+  CefRefPtr<SchemeHandlerFactory> factory;
+  if (jFactory) {
+    factory = new SchemeHandlerFactory(env, jFactory);
+    if (!factory)
+      return JNI_FALSE;
+  }
 
   bool result = CefRegisterSchemeHandlerFactory(GetJNIString(env, jSchemeName),
                                                 GetJNIString(env, jDomainName),
