@@ -137,6 +137,8 @@ Java_org_cef_callback_CefContextMenuParams_1N_N_1GetMediaType(JNIEnv* env,
     JNI_CASE(env, "org/cef/callback/CefContextMenuParams$MediaType",
              CM_MEDIATYPE_AUDIO, result);
     JNI_CASE(env, "org/cef/callback/CefContextMenuParams$MediaType",
+             CM_MEDIATYPE_CANVAS, result);
+    JNI_CASE(env, "org/cef/callback/CefContextMenuParams$MediaType",
              CM_MEDIATYPE_FILE, result);
     JNI_CASE(env, "org/cef/callback/CefContextMenuParams$MediaType",
              CM_MEDIATYPE_PLUGIN, result);
