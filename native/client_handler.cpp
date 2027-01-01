@@ -55,6 +55,22 @@ CefMessageRouterConfig GetMessageRouterConfig(JNIEnv* env,
   return GetJNIMessageRouterConfig(env, jrouterConfig);
 }
 
+void SendMessageRouterConfig(CefRefPtr<CefBrowser> browser,
+                             const char* message_name,
+                             const CefMessageRouterConfig& config) {
+  CefRefPtr<CefFrame> frame = browser->GetMainFrame();
+  if (!frame)
+    return;  // The browser is closed.
+
+  // Sending invalidates the message, so every browser needs its own.
+  CefRefPtr<CefProcessMessage> message =
+      CefProcessMessage::Create(message_name);
+  CefRefPtr<CefListValue> args = message->GetArgumentList();
+  args->SetString(0, config.js_query_function);
+  args->SetString(1, config.js_cancel_function);
+  frame->SendProcessMessage(PID_RENDERER, message);
+}
+
 }  // namespace
 
 ClientHandler::ClientHandler(JNIEnv* env, jobject handler)
@@ -191,19 +207,8 @@ void ClientHandler::AddMessageRouter(JNIEnv* env, jobject jmessageRouter) {
   BrowserProcessHandler::AddMessageRouterConfig(config);
 
   // 3) Update running render-processes.
-  BrowserSet allBrowsers = GetAllBrowsers(env);
-  if (allBrowsers.empty())
-    return;
-
-  CefRefPtr<CefProcessMessage> message =
-      CefProcessMessage::Create("AddMessageRouter");
-  CefRefPtr<CefListValue> args = message->GetArgumentList();
-  args->SetString(0, config.js_query_function);
-  args->SetString(1, config.js_cancel_function);
-
-  BrowserSet::const_iterator it = allBrowsers.begin();
-  for (; it != allBrowsers.end(); ++it) {
-    (*it)->GetMainFrame()->SendProcessMessage(PID_RENDERER, message);
+  for (auto& browser : GetAllBrowsers(env)) {
+    SendMessageRouterConfig(browser, "AddMessageRouter", config);
   }
 }
 
@@ -224,19 +229,8 @@ void ClientHandler::RemoveMessageRouter(JNIEnv* env, jobject jmessageRouter) {
   BrowserProcessHandler::RemoveMessageRouterConfig(config);
 
   // 3) Update running render-processes.
-  BrowserSet allBrowsers = GetAllBrowsers(env);
-  if (allBrowsers.empty())
-    return;
-
-  CefRefPtr<CefProcessMessage> message =
-      CefProcessMessage::Create("RemoveMessageRouter");
-  CefRefPtr<CefListValue> args = message->GetArgumentList();
-  args->SetString(0, config.js_query_function);
-  args->SetString(1, config.js_cancel_function);
-
-  BrowserSet::const_iterator it = allBrowsers.begin();
-  for (; it != allBrowsers.end(); ++it) {
-    (*it)->GetMainFrame()->SendProcessMessage(PID_RENDERER, message);
+  for (auto& browser : GetAllBrowsers(env)) {
+    SendMessageRouterConfig(browser, "RemoveMessageRouter", config);
   }
 }
 
