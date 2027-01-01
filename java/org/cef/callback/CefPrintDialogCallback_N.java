@@ -17,10 +17,25 @@ class CefPrintDialogCallback_N extends CefNativeAdapter implements CefPrintDialo
 
     @Override
     public void Continue(CefPrintSettings settings) {
-        try {
-            N_Continue(getNativeRef(null), settings);
-        } catch (UnsatisfiedLinkError ule) {
-            ule.printStackTrace();
+        if (settings == null) {
+            cancel();
+            return;
+        }
+        // If two threads continue with the same settings, only one of them can use them.
+        synchronized (settings) {
+            // Executing the callback a second time does nothing, whatever |settings| is.
+            if (getNativeRef(null) != 0 && !settings.isValid()) {
+                throw new IllegalArgumentException("Print settings are not valid. They were "
+                        + "already used or disposed. Create new settings for each print job.");
+            }
+            try {
+                if (!N_Continue(getNativeRef(null), settings)) {
+                    throw new IllegalArgumentException("Print settings belong to CEF. Create new "
+                            + "settings instead of using those of onPrintSettings().");
+                }
+            } catch (UnsatisfiedLinkError ule) {
+                ule.printStackTrace();
+            }
         }
     }
 
@@ -33,6 +48,6 @@ class CefPrintDialogCallback_N extends CefNativeAdapter implements CefPrintDialo
         }
     }
 
-    private final native void N_Continue(long self, CefPrintSettings settings);
+    private final native boolean N_Continue(long self, CefPrintSettings settings);
     private final native void N_Cancel(long self);
 }

@@ -10,9 +10,9 @@ extern "C" {
 /*
  * Class:     org_cef_callback_CefPrintDialogCallback_N
  * Method:    N_Continue
- * Signature: (JLorg/cef/misc/CefPrintSettings;)V
+ * Signature: (JLorg/cef/misc/CefPrintSettings;)Z
  */
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_org_cef_callback_CefPrintDialogCallback_1N_N_1Continue(JNIEnv*,
                                                             jobject,
                                                             jlong,

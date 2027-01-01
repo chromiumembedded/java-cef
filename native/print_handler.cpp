@@ -60,6 +60,12 @@ void PrintHandler::OnPrintSettings(CefRefPtr<CefBrowser> browser,
   ScopedJNIPrintSettings jsettings(env, settings);
   jsettings.SetTemporary();
 
+  // CEF takes the contents of |settings| after this call. Mark the Java object,
+  // so that CefPrintDialogCallback_N::N_Continue doesn't take them too.
+  ScopedJNIClass cls(env, "org/cef/misc/CefPrintSettings_N");
+  if (cls)
+    SetJNIFieldBoolean(env, cls, jsettings, "ownedByCef_", 1);
+
   JNI_CALL_VOID_METHOD(
       env, handle_, "onPrintSettings",
       "(Lorg/cef/browser/CefBrowser;Lorg/cef/misc/CefPrintSettings;Z)V",
