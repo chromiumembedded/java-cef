@@ -23,7 +23,7 @@ public abstract class CefDragData {
         public final static int DRAG_OPERATION_PRIVATE = 8;
         public final static int DRAG_OPERATION_MOVE = 16;
         public final static int DRAG_OPERATION_DELETE = 32;
-        public final static int DRAG_OPERATION_EVERY = Integer.MAX_VALUE;
+        public final static int DRAG_OPERATION_EVERY = -1; //!< UINT_MAX in CEF.
     }
 
     // This CTOR can't be called directly. Call method create() instead.
