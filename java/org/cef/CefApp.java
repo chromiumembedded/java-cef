@@ -350,8 +350,9 @@ public class CefApp extends CefAppHandlerAdapter {
      * also implement the CefApp::OnRegisterCustomSchemes() method in all
      * processes. This function may be called multiple times to change or remove
      * the factory that matches the specified |scheme_name| and optional
-     * |domain_name|. Returns false if an error occurs. This function may be
-     * called on any thread in the browser process.
+     * |domain_name|. Pass a null |factory| to remove that factory. Returns false
+     * if an error occurs. This function may be called on any thread in the
+     * browser process.
      */
     public boolean registerSchemeHandlerFactory(
             String schemeName, String domainName, CefSchemeHandlerFactory factory) {
