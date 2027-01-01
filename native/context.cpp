@@ -144,6 +144,9 @@ CefSettings GetJNISettings(JNIEnv* env, jobject obj) {
                               "LOGSEVERITY_ERROR")) {
       settings.log_severity = LOGSEVERITY_ERROR;
     } else if (IsJNIEnumValue(env, severity, "org/cef/CefSettings$LogSeverity",
+                              "LOGSEVERITY_FATAL")) {
+      settings.log_severity = LOGSEVERITY_FATAL;
+    } else if (IsJNIEnumValue(env, severity, "org/cef/CefSettings$LogSeverity",
                               "LOGSEVERITY_DISABLE")) {
       settings.log_severity = LOGSEVERITY_DISABLE;
     } else {
