@@ -43,6 +43,16 @@ Java_org_cef_callback_CefDownloadItem_1N_N_1IsCanceled(JNIEnv*, jobject, jlong);
 
 /*
  * Class:     org_cef_callback_CefDownloadItem_N
+ * Method:    N_IsInterrupted
+ * Signature: (J)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_org_cef_callback_CefDownloadItem_1N_N_1IsInterrupted(JNIEnv*,
+                                                          jobject,
+                                                          jlong);
+
+/*
+ * Class:     org_cef_callback_CefDownloadItem_N
  * Method:    N_GetCurrentSpeed
  * Signature: (J)J
  */

@@ -50,6 +50,16 @@ class CefDownloadItem_N extends CefNativeAdapter implements CefDownloadItem {
     }
 
     @Override
+    public boolean isInterrupted() {
+        try {
+            return N_IsInterrupted(getNativeRef(null));
+        } catch (UnsatisfiedLinkError ule) {
+            ule.printStackTrace();
+        }
+        return false;
+    }
+
+    @Override
     public long getCurrentSpeed() {
         try {
             return N_GetCurrentSpeed(getNativeRef(null));
@@ -173,6 +183,7 @@ class CefDownloadItem_N extends CefNativeAdapter implements CefDownloadItem {
     private final native boolean N_IsInProgress(long self);
     private final native boolean N_IsComplete(long self);
     private final native boolean N_IsCanceled(long self);
+    private final native boolean N_IsInterrupted(long self);
     private final native long N_GetCurrentSpeed(long self);
     private final native int N_GetPercentComplete(long self);
     private final native long N_GetTotalBytes(long self);

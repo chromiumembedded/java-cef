@@ -27,9 +27,14 @@ public interface CefDownloadItem {
     boolean isComplete();
 
     /**
-     * Returns true if the download has been canceled or interrupted.
+     * Returns true if the download has been canceled.
      */
     boolean isCanceled();
+
+    /**
+     * Returns true if the download has been interrupted.
+     */
+    boolean isInterrupted();
 
     /**
      * Returns a simple speed estimate in bytes/s.
