@@ -20,6 +20,9 @@ CefRefPtr<CefRequest> GetSelf(jlong self) {
 
 JNIEXPORT jobject JNICALL
 Java_org_cef_network_CefRequest_1N_N_1Create(JNIEnv* env, jclass cls) {
+  if (!CheckCefInitialized(env))
+    return nullptr;
+
   CefRefPtr<CefRequest> request = CefRequest::Create();
   ScopedJNIRequest jrequest(env, request);
   return jrequest.Release();

@@ -23,6 +23,9 @@ CefRefPtr<CefPostDataElement> GetSelf(jlong self) {
 
 JNIEXPORT jobject JNICALL
 Java_org_cef_network_CefPostDataElement_1N_N_1Create(JNIEnv* env, jclass cls) {
+  if (!CheckCefInitialized(env))
+    return nullptr;
+
   CefRefPtr<CefPostDataElement> dataElement = CefPostDataElement::Create();
   ScopedJNIPostDataElement jdataElement(env, dataElement);
   return jdataElement.Release();

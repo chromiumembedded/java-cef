@@ -332,6 +332,8 @@ public abstract class CefRequest {
 
     /**
      * Create a new CefRequest object.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefRequest create() {
         return CefRequest_N.createNative();

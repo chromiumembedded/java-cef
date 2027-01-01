@@ -22,6 +22,8 @@ public abstract class CefPostData {
 
     /**
      * Create a new CefPostData object.
+     *
+     * @throws IllegalStateException if CefApp.createClient() was not called before
      */
     public static final CefPostData create() {
         return CefPostData_N.createNative();

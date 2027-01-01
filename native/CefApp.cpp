@@ -75,6 +75,9 @@ Java_org_cef_CefApp_N_1RegisterSchemeHandlerFactory(JNIEnv* env,
   if (!jFactory)
     return JNI_FALSE;
 
+  if (!CheckCefInitialized(env))
+    return JNI_FALSE;
+
   CefRefPtr<SchemeHandlerFactory> factory =
       new SchemeHandlerFactory(env, jFactory);
   if (!factory)

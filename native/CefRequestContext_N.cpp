@@ -10,6 +10,9 @@
 JNIEXPORT jobject JNICALL
 Java_org_cef_browser_CefRequestContext_1N_N_1GetGlobalContext(JNIEnv* env,
                                                               jclass cls) {
+  if (!CheckCefInitialized(env))
+    return nullptr;
+
   CefRefPtr<CefRequestContext> context = CefRequestContext::GetGlobalContext();
   if (!context.get())
     return nullptr;
@@ -27,6 +30,9 @@ Java_org_cef_browser_CefRequestContext_1N_N_1CreateContext(JNIEnv* env,
                                                            jclass cls,
                                                            jobject jsettings,
                                                            jobject jhandler) {
+  if (!CheckCefInitialized(env))
+    return nullptr;
+
   CefRefPtr<CefRequestContextHandler> handler = nullptr;
   if (jhandler != nullptr) {
     handler = new RequestContextHandler(env, jhandler);

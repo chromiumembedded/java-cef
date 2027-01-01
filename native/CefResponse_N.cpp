@@ -21,6 +21,9 @@ CefRefPtr<CefResponse> GetSelf(jlong self) {
 
 JNIEXPORT jobject JNICALL
 Java_org_cef_network_CefResponse_1N_N_1Create(JNIEnv* env, jclass cls) {
+  if (!CheckCefInitialized(env))
+    return nullptr;
+
   CefRefPtr<CefResponse> response = CefResponse::Create();
   ScopedJNIResponse jresponse(env, response);
   return jresponse.Release();

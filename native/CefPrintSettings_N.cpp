@@ -55,6 +55,9 @@ jobject NewJNIPageRange(JNIEnv* env, const CefRange& range) {
 
 JNIEXPORT jobject JNICALL
 Java_org_cef_misc_CefPrintSettings_1N_N_1Create(JNIEnv* env, jclass cls) {
+  if (!CheckCefInitialized(env))
+    return nullptr;
+
   CefRefPtr<CefPrintSettings> settings = CefPrintSettings::Create();
   ScopedJNIPrintSettings jsettings(env, settings);
   return jsettings.Release();
