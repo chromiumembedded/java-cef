@@ -9,6 +9,16 @@ extern "C" {
 #endif
 /*
  * Class:     org_cef_callback_CefBeforeDownloadCallback_N
+ * Method:    N_Dispose
+ * Signature: (J)V
+ */
+JNIEXPORT void JNICALL
+Java_org_cef_callback_CefBeforeDownloadCallback_1N_N_1Dispose(JNIEnv*,
+                                                              jobject,
+                                                              jlong);
+
+/*
+ * Class:     org_cef_callback_CefBeforeDownloadCallback_N
  * Method:    N_Continue
  * Signature: (JLjava/lang/String;Z)V
  */

@@ -16,19 +16,90 @@ import org.cef.callback.CefBeforeDownloadCallback;
 import org.cef.callback.CefDownloadItem;
 import org.cef.callback.CefDownloadItemCallback;
 import org.cef.handler.CefDownloadHandlerAdapter;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.io.File;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.swing.SwingUtilities;
 
 @ExtendWith(TestSetupExtension.class)
 class DownloadHandlerTest {
+    private File downloaded_;
+
+    @AfterEach
+    void deleteDownload() {
+        if (downloaded_ != null) downloaded_.delete();
+    }
+
+    // Returning true from onBeforeDownload without calling Continue() leaves the
+    // download waiting for the application. Dropping the callback must not
+    // start the download later, when the garbage collector finalizes it.
+    @Test
+    void droppedBeforeDownloadCallbackDoesNotContinueDownload() throws Exception {
+        String name = "jcef-dropped-" + System.nanoTime() + ".bin";
+        String url = "https://download.test/" + name;
+        CountDownLatch before = new CountDownLatch(1);
+        CountDownLatch complete = new CountDownLatch(1);
+        CountDownLatch canceled = new CountDownLatch(1);
+        AtomicReference<String> fullPath = new AtomicReference<>();
+
+        TestFrame frame = new TestFrame() {
+            @Override
+            protected void setupTest() {
+                HashMap<String, String> headers = new HashMap<>();
+                headers.put("Content-Disposition", "attachment; filename=\"" + name + "\"");
+                addResource(url, "download bytes", "application/octet-stream", headers);
+                client_.addDownloadHandler(new CefDownloadHandlerAdapter() {
+                    @Override
+                    public boolean onBeforeDownload(CefBrowser browser, CefDownloadItem item,
+                            String suggestedName, CefBeforeDownloadCallback callback) {
+                        before.countDown();
+                        return true;
+                    }
+
+                    @Override
+                    public void onDownloadUpdated(CefBrowser browser, CefDownloadItem item,
+                            CefDownloadItemCallback callback) {
+                        if (item.isComplete()) {
+                            fullPath.set(item.getFullPath());
+                            complete.countDown();
+                        }
+                        if (item.isCanceled()) canceled.countDown();
+                    }
+                });
+                createBrowser(url, true /* useOSR */);
+            }
+        };
+
+        try {
+            assertTrue(before.await(10, TimeUnit.SECONDS), "onBeforeDownload was not called");
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+            while (complete.getCount() > 0 && System.nanoTime() < deadline) {
+                System.gc();
+                System.runFinalization();
+                if (canceled.await(100, TimeUnit.MILLISECONDS)) break;
+            }
+            if (fullPath.get() != null) downloaded_ = new File(fullPath.get());
+            assertEquals(1, complete.getCount(),
+                    "download continued without Continue() into " + fullPath.get());
+            assertEquals(0, canceled.getCount(), "The download was not canceled");
+        } finally {
+            frame.terminateTest();
+            frame.awaitCompletion();
+        }
+    }
+
     @Test
     void forwardsWithoutJavaBrowser() throws Exception {
         SwingUtilities.invokeAndWait(() -> checkDispatch(null));
