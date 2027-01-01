@@ -4,6 +4,7 @@
 
 #include "CefBrowser_N.h"
 
+#include <algorithm>
 #include <limits>
 
 #include "include/base/cef_callback.h"
@@ -1034,6 +1035,10 @@ Java_org_cef_browser_CefBrowser_1N_N_1SendMouseEvent(JNIEnv* env,
       cef_mbt = MBT_RIGHT;
     else
       return;
+
+    // CEF accepts 1 to 3. AWT uses 0, for example when the mouse is released
+    // after it was dragged, and goes on counting after a triple click.
+    click_count = std::clamp(click_count, 1, 3);
 
     browser->GetHost()->SendMouseClickEvent(
         cef_event, cef_mbt, (event_type == JNI_STATIC(MOUSE_RELEASED)),
