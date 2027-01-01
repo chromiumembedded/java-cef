@@ -6,16 +6,16 @@ package org.cef.browser;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 public class CefDevToolsClient implements AutoCloseable {
     private final Map<Integer, CompletableFuture<String>> queuedCommands_ =
             Collections.synchronizedMap(new HashMap<>());
-    private final Set<EventListener> eventListeners_ =
-            Collections.synchronizedSet(new LinkedHashSet<>());
+    // Event dispatch iterates over this set, and a listener may remove itself during it.
+    private final Set<EventListener> eventListeners_ = new CopyOnWriteArraySet<>();
     private CefRegistration registration_;
     private final CefBrowser_N browser_;
 
