@@ -57,6 +57,7 @@ import java.awt.Rectangle;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Vector;
@@ -615,8 +616,10 @@ public class CefClient extends CefClientHandler
                 // Remove the specific browser that closed.
                 browser_.remove(identifier);
             } else if (!browser_.isEmpty()) {
-                // Close all browsers.
-                Collection<CefBrowser> browserList = browser_.values();
+                // Close all browsers. Use a copy: a browser that closes at once removes
+                // itself from |browser_|. Keep the lock, so that the client can't finish on
+                // another thread, and CEF shut down, while this thread is in close().
+                Collection<CefBrowser> browserList = new ArrayList<CefBrowser>(browser_.values());
                 for (CefBrowser browser : browserList) {
                     browser.close(true);
                 }
