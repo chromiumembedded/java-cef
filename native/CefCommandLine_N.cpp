@@ -111,8 +111,13 @@ Java_org_cef_callback_CefCommandLine_1N_N_1AppendSwitchWithValue(
   CefRefPtr<CefCommandLine> commandLine = GetSelf(self);
   if (!commandLine)
     return;
-  commandLine->AppendSwitchWithValue(GetJNIString(env, name),
-                                     GetJNIString(env, value));
+  CefString switch_name = GetJNIString(env, name);
+  CefString switch_value = GetJNIString(env, value);
+  // CEF ignores a call with an empty value.
+  if (switch_value.empty())
+    commandLine->AppendSwitch(switch_name);
+  else
+    commandLine->AppendSwitchWithValue(switch_name, switch_value);
 }
 
 JNIEXPORT jboolean JNICALL
