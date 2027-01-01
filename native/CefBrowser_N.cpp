@@ -692,8 +692,12 @@ Java_org_cef_browser_CefBrowser_1N_N_1ExecuteJavaScript(JNIEnv* env,
                                                         jstring url,
                                                         jint line) {
   CefRefPtr<CefBrowser> browser = JNI_GET_BROWSER_OR_RETURN(env, obj);
-  browser->GetMainFrame()->ExecuteJavaScript(GetJNIString(env, code),
-                                             GetJNIString(env, url), line);
+  // CEF DCHECKs that the script is not empty, and a null script is empty too.
+  CefString script = GetJNIString(env, code);
+  if (script.empty())
+    return;
+  browser->GetMainFrame()->ExecuteJavaScript(script, GetJNIString(env, url),
+                                             line);
 }
 
 JNIEXPORT jstring JNICALL

@@ -111,8 +111,11 @@ Java_org_cef_browser_CefFrame_1N_N_1ExecuteJavaScript(JNIEnv* env,
   CefRefPtr<CefFrame> frame = GetSelf(self);
   if (!frame)
     return;
-  frame->ExecuteJavaScript(GetJNIString(env, code), GetJNIString(env, url),
-                           line);
+  // CEF DCHECKs that the script is not empty, and a null script is empty too.
+  CefString script = GetJNIString(env, code);
+  if (script.empty())
+    return;
+  frame->ExecuteJavaScript(script, GetJNIString(env, url), line);
 }
 
 JNIEXPORT void JNICALL Java_org_cef_browser_CefFrame_1N_N_1Undo(JNIEnv* env,
