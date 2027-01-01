@@ -67,12 +67,19 @@ bool JSDialogHandler::OnJSDialog(CefRefPtr<CefBrowser> browser,
       jmessageText.get(), jdefaultPromptText.get(), jcallback.get(),
       jsuppressMessage.get());
 
-  suppress_message = jsuppressMessage;
-
   if (jresult == JNI_FALSE) {
+    suppress_message = jsuppressMessage;
     // If the Java method returns "false" the callback won't be used and
     // the reference can therefore be removed.
     jcallback.SetTemporary();
+  } else {
+    // The application answers the dialog with the callback, so there is no
+    // message to suppress. CEF ends the process if both are set.
+    if (jsuppressMessage) {
+      LOG(ERROR) << "CefJSDialogHandler.onJSDialog returned true and set "
+                    "suppress_message; suppress_message is ignored";
+    }
+    suppress_message = false;
   }
 
   return (jresult != JNI_FALSE);
