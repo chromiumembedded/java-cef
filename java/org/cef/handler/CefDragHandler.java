@@ -25,7 +25,7 @@ public interface CefDragHandler {
         public static final int DRAG_OPERATION_PRIVATE = 8;
         public static final int DRAG_OPERATION_MOVE = 16;
         public static final int DRAG_OPERATION_DELETE = 32;
-        public static final int DRAG_OPERATION_EVERY = Integer.MAX_VALUE;
+        public static final int DRAG_OPERATION_EVERY = -1; // UINT_MAX in CEF.
     }
 
     /**
