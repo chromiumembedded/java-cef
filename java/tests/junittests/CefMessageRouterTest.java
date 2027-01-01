@@ -274,7 +274,9 @@ class CefMessageRouterTest {
 
         CefMessageRouter router = CefMessageRouter.create(config);
         try {
-            assertEquals(config, router.getMessageRouterConfig());
+            CefMessageRouterConfig routerConfig = router.getMessageRouterConfig();
+            assertEquals("cefQuery", routerConfig.jsQueryFunction);
+            assertEquals("cefQueryCancel", routerConfig.jsCancelFunction);
         } finally {
             router.dispose();
         }
