@@ -77,6 +77,9 @@ class CefCookieManager_N extends CefCookieManager implements CefNative {
 
     @Override
     public boolean setCookie(String url, CefCookie cookie) {
+        if (cookie == null) {
+            throw new IllegalArgumentException("cookie was null");
+        }
         try {
             return N_SetCookie(N_CefHandle, url, cookie);
         } catch (UnsatisfiedLinkError ule) {
