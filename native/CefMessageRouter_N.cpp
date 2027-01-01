@@ -150,5 +150,10 @@ Java_org_cef_browser_CefMessageRouter_1N_N_1CancelPending(
   CefRefPtr<MessageRouterHandler> routerHandler =
       GetHandler(env, jrouterHandler, false /* allow_create */);
 
+  // A browser that is not open or a handler that is not registered has no
+  // native object and no pending queries. CEF would take null as "all".
+  if ((jbrowser && !browser) || (jrouterHandler && !routerHandler))
+    return;
+
   msgRouter->CancelPending(browser, routerHandler.get());
 }

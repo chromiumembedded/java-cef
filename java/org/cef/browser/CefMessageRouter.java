@@ -252,7 +252,7 @@ public abstract class CefMessageRouter {
      * Cancel all pending queries associated with either |browser| or |handler|. If both |browser|
      * and |handler| are NULL all pending queries will be canceled. onQueryCanceled will be called
      * and the associated JavaScript onFailure callback will be executed in all cases with an error
-     * code of -1.
+     * code of -1. Nothing is canceled if |browser| is not open or |handler| is not registered.
      *
      * @param browser The associated browser, or null.
      * @param handler The associated handler, or null.
