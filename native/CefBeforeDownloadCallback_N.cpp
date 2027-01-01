@@ -22,6 +22,17 @@ void ClearSelf(JNIEnv* env, jobject obj) {
 }  // namespace
 
 JNIEXPORT void JNICALL
+Java_org_cef_callback_CefBeforeDownloadCallback_1N_N_1Dispose(JNIEnv* env,
+                                                              jobject obj,
+                                                              jlong self) {
+  CefRefPtr<CefBeforeDownloadCallback> callback = GetSelf(self);
+  if (!callback)
+    return;
+  // CEF cancels the download when the callback is released without Continue().
+  ClearSelf(env, obj);
+}
+
+JNIEXPORT void JNICALL
 Java_org_cef_callback_CefBeforeDownloadCallback_1N_N_1Continue(
     JNIEnv* env,
     jobject obj,

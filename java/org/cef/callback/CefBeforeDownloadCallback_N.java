@@ -9,7 +9,11 @@ class CefBeforeDownloadCallback_N extends CefNativeAdapter implements CefBeforeD
 
     @Override
     protected void finalize() throws Throwable {
-        Continue("", false);
+        try {
+            N_Dispose(getNativeRef(null));
+        } catch (UnsatisfiedLinkError ule) {
+            ule.printStackTrace();
+        }
         super.finalize();
     }
 
@@ -22,5 +26,6 @@ class CefBeforeDownloadCallback_N extends CefNativeAdapter implements CefBeforeD
         }
     }
 
+    private final native void N_Dispose(long self);
     private final native void N_Continue(long self, String downloadPath, boolean showDialog);
 }
