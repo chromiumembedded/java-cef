@@ -602,11 +602,16 @@ public class CefClient extends CefClientHandler
     @Override
     public void onBeforeClose(CefBrowser browser) {
         if (browser == null) return;
-        if (lifeSpanHandler_ != null) lifeSpanHandler_.onBeforeClose(browser);
-        browser.onBeforeClose();
+        try {
+            if (lifeSpanHandler_ != null) lifeSpanHandler_.onBeforeClose(browser);
+        } finally {
+            // The browser is gone even if the handler throws, and is not reported again.
+            // The native caller prints the exception.
+            browser.onBeforeClose();
 
-        // remove browser reference
-        cleanupBrowser(browser.getIdentifier());
+            // remove browser reference
+            cleanupBrowser(browser.getIdentifier());
+        }
     }
 
     private void cleanupBrowser(int identifier) {
