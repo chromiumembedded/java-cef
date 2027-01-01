@@ -55,6 +55,16 @@ Java_org_cef_callback_CefDownloadItem_1N_N_1IsCanceled(JNIEnv* env,
   return downloadItem->IsCanceled() ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT jboolean JNICALL
+Java_org_cef_callback_CefDownloadItem_1N_N_1IsInterrupted(JNIEnv* env,
+                                                          jobject obj,
+                                                          jlong self) {
+  CefRefPtr<CefDownloadItem> downloadItem = GetSelf(self);
+  if (!downloadItem)
+    return JNI_FALSE;
+  return downloadItem->IsInterrupted() ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jlong JNICALL
 Java_org_cef_callback_CefDownloadItem_1N_N_1GetCurrentSpeed(JNIEnv* env,
                                                             jobject obj,
