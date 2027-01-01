@@ -7,12 +7,6 @@
 #include "jni_util.h"
 #include "util.h"
 
-namespace {
-
-const char kCefClassName[] = "CefURLRequestClient";
-
-}  // namespace
-
 URLRequestClient::URLRequestClient(JNIEnv* env,
                                    jobject jURLRequestClient,
                                    jobject jURLRequest)
@@ -22,25 +16,13 @@ URLRequestClient::URLRequestClient(JNIEnv* env,
 CefRefPtr<URLRequestClient> URLRequestClient::Create(JNIEnv* env,
                                                      jobject jURLRequestClient,
                                                      jobject jURLRequest) {
-  CefRefPtr<URLRequestClient> client = GetCefFromJNIObject<URLRequestClient>(
-      env, jURLRequestClient, kCefClassName);
-  if (!client) {
-    client = new URLRequestClient(env, jURLRequestClient, jURLRequest);
-    SetCefForJNIObject(env, jURLRequestClient, client.get(), kCefClassName);
-  }
-  return client;
+  // Each request needs its own instance because |jURLRequest| is passed to
+  // the Java callbacks. A Java client may be shared by multiple requests.
+  return new URLRequestClient(env, jURLRequestClient, jURLRequest);
 }
 
-URLRequestClient::~URLRequestClient() {
-  ScopedJNIEnv env;
-  if (!env)
-    return;
+URLRequestClient::~URLRequestClient() = default;
 
-  SetCefForJNIObject<URLRequestClient>(env, client_handle_, nullptr,
-                                       kCefClassName);
-}
-
-// TODO(jcef): Solve jurlReques instead of using nullptr
 void URLRequestClient::OnRequestComplete(CefRefPtr<CefURLRequest> request) {
   ScopedJNIEnv env;
   if (!env)
