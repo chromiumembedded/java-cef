@@ -348,7 +348,7 @@ class CefBrowserWr extends CefBrowser_N {
     }
 
     @Override
-    public synchronized void onBeforeClose() {
+    public void onBeforeClose() {
         super.onBeforeClose();
         if (OS.isMacintosh()) {
             SwingUtilities.invokeLater(
