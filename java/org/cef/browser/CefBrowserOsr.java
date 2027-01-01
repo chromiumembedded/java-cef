@@ -367,7 +367,10 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
 
     @Override
     public void onPopupSize(CefBrowser browser, Rectangle size) {
-        renderer_.onPopupSize(size);
+        // |size| is in view coordinates, but CefRenderer works in the pixels of the frames.
+        renderer_.onPopupSize(
+                new Rectangle((int) (size.x * scaleFactor_), (int) (size.y * scaleFactor_),
+                        (int) (size.width * scaleFactor_), (int) (size.height * scaleFactor_)));
     }
 
     @Override
