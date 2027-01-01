@@ -43,6 +43,8 @@ import java.awt.dnd.DragSourceDropEvent;
 import java.awt.dnd.DropTarget;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
+import java.awt.event.HierarchyBoundsAdapter;
+import java.awt.event.HierarchyEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
@@ -243,7 +245,7 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
                     newHeight = (int) (height / scaleFactor_);
                 }
                 browser_rect_.setBounds(x, y, newWidth, newHeight);
-                screenPoint_ = canvas_.getLocationOnScreen();
+                updateScreenPoint();
                 wasResized(newWidth, newHeight);
             }
 
@@ -260,6 +262,15 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
             @Override
             public void display(GLAutoDrawable glautodrawable) {
                 renderer_.render(glautodrawable.getGL().getGL2());
+            }
+        });
+
+        // reshape() is not called if only the window moves, or is shown after it has moved.
+        canvas_.addHierarchyListener(e -> updateScreenPoint());
+        canvas_.addHierarchyBoundsListener(new HierarchyBoundsAdapter() {
+            @Override
+            public void ancestorMoved(HierarchyEvent e) {
+                updateScreenPoint();
             }
         });
 
@@ -348,6 +359,10 @@ class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
     @Override
     public Rectangle getViewRect(CefBrowser browser) {
         return browser_rect_;
+    }
+
+    private void updateScreenPoint() {
+        if (canvas_.isShowing()) screenPoint_ = canvas_.getLocationOnScreen();
     }
 
     @Override
