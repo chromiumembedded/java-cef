@@ -5,6 +5,7 @@
 package tests.junittests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -123,6 +124,27 @@ class CefMessageRouterTest {
     }
 
     @Test
+    void handlerStaysAfterRemovalFromOtherRouter() throws Exception {
+        CefMessageRouter router = CefMessageRouter.create();
+        CefMessageRouter other = CefMessageRouter.create();
+        QueryHandler handler = new QueryHandler() {
+            @Override
+            protected boolean handle(String request, CefQueryCallback callback) {
+                callback.success("reply");
+                return true;
+            }
+        };
+        try {
+            assertTrue(router.addHandler(handler, true));
+            assertFalse(other.removeHandler(handler));
+            runPage("if(await ask('cefQuery','')!=='reply')throw 'wrong reply'", router);
+        } finally {
+            router.dispose();
+            other.dispose();
+        }
+    }
+
+    @Test
     void selfRemovalCancelsCurrentQuery() throws Exception {
         runSelfRemoval(false, false);
     }
@@ -135,6 +157,24 @@ class CefMessageRouterTest {
     @Test
     void selfRemovalAndReadditionPreserveOrder() throws Exception {
         runSelfRemoval(false, true);
+    }
+
+    @Test
+    void disposeCancelsCurrentQuery() throws Exception {
+        CefMessageRouter router = CefMessageRouter.create();
+        QueryHandler handler = new QueryHandler() {
+            @Override
+            protected boolean handle(String request, CefQueryCallback callback) {
+                router.dispose();
+                return true;
+            }
+        };
+        assertTrue(router.addHandler(handler, true));
+        runPage("await canceled('cefQuery','dispose');", router);
+        assertNull(handler.failure.get());
+        assertEquals(1, handler.queries.get());
+        assertEquals(1, handler.cancellations.get());
+        assertEquals(0, handler.getNativeRef("CefMessageRouterHandler"));
     }
 
     private void runSelfRemoval(boolean binary, boolean readd) throws Exception {

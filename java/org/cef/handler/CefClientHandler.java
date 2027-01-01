@@ -9,15 +9,22 @@ import org.cef.browser.CefMessageRouter;
 import org.cef.callback.CefNative;
 
 import java.util.HashMap;
+import java.util.Map;
 import java.util.Vector;
+import java.util.WeakHashMap;
 
 /**
  * Implement this interface to provide handler implementations.
  */
 public abstract class CefClientHandler implements CefNative {
+    // How many entries all clients have in |msgRouters| for each message router.
+    private static final Map<CefMessageRouter, Integer> msgRouterUses = new WeakHashMap<>();
+
     // Used internally to store a pointer to the CEF object.
     private HashMap<String, Long> N_CefHandle = new HashMap<String, Long>();
     private Vector<CefMessageRouter> msgRouters = new Vector<>();
+    // Set with |msgRouters| locked. The client then can't use a message router any more.
+    private boolean msgRoutersReleased = false;
 
     @Override
     public void setNativeRef(String identifer, long nativeRef) {
@@ -45,14 +52,26 @@ public abstract class CefClientHandler implements CefNative {
     protected void dispose() {
         try {
             // Call native DTOR if handler will be destroyed
-            for (int i = 0; i < msgRouters.size(); i++) {
-                msgRouters.get(i).dispose();
+            CefMessageRouter[] routers;
+            synchronized (msgRouters) {
+                routers = msgRouters.toArray(new CefMessageRouter[0]);
+                msgRouters.clear();
+                msgRoutersReleased = true;
             }
-            msgRouters.clear();
+            for (CefMessageRouter router : routers) {
+                // Another client may still use the router.
+                if (addRouterUse(router, -1) == 0) router.dispose();
+            }
 
             N_CefClientHandler_DTOR();
         } catch (UnsatisfiedLinkError err) {
             err.printStackTrace();
+        }
+    }
+
+    private static int addRouterUse(CefMessageRouter router, int change) {
+        synchronized (msgRouterUses) {
+            return msgRouterUses.merge(router, change, Integer::sum);
         }
     }
 
@@ -168,7 +187,13 @@ public abstract class CefClientHandler implements CefNative {
 
     protected synchronized void addMessageRouter(CefMessageRouter h) {
         try {
-            msgRouters.add(h);
+            synchronized (msgRouters) {
+                // Native code ignores the router too if the client is disposed.
+                if (!msgRoutersReleased) {
+                    msgRouters.add(h);
+                    addRouterUse(h, 1);
+                }
+            }
             N_addMessageRouter(h);
         } catch (UnsatisfiedLinkError err) {
             err.printStackTrace();
@@ -265,7 +290,7 @@ public abstract class CefClientHandler implements CefNative {
 
     protected synchronized void removeMessageRouter(CefMessageRouter h) {
         try {
-            msgRouters.remove(h);
+            if (msgRouters.remove(h)) addRouterUse(h, -1);
             N_removeMessageRouter(h);
         } catch (UnsatisfiedLinkError err) {
             err.printStackTrace();
