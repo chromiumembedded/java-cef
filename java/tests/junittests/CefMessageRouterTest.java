@@ -137,6 +137,24 @@ class CefMessageRouterTest {
         runSelfRemoval(false, true);
     }
 
+    @Test
+    void disposeCancelsCurrentQuery() throws Exception {
+        CefMessageRouter router = CefMessageRouter.create();
+        QueryHandler handler = new QueryHandler() {
+            @Override
+            protected boolean handle(String request, CefQueryCallback callback) {
+                router.dispose();
+                return true;
+            }
+        };
+        assertTrue(router.addHandler(handler, true));
+        runPage("await canceled('cefQuery','dispose');", router);
+        assertNull(handler.failure.get());
+        assertEquals(1, handler.queries.get());
+        assertEquals(1, handler.cancellations.get());
+        assertEquals(0, handler.getNativeRef("CefMessageRouterHandler"));
+    }
+
     private void runSelfRemoval(boolean binary, boolean readd) throws Exception {
         CefMessageRouter router = CefMessageRouter.create();
         QueryHandler handler = new QueryHandler() {

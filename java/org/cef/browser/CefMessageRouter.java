@@ -214,7 +214,8 @@ public abstract class CefMessageRouter {
     }
 
     /**
-     * Must be called if the CefMessageRouter instance isn't used any more.
+     * Must be called if the CefMessageRouter instance isn't used any more. Handlers that are still
+     * registered are removed, and their pending queries are canceled.
      */
     public abstract void dispose();
 
