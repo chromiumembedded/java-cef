@@ -24,7 +24,9 @@ bool CookieAccessFilter::CanSendCookie(CefRefPtr<CefBrowser> browser,
   ScopedJNIRequest jrequest(env, request);
   jrequest.SetTemporary();
   ScopedJNICookie jcookie(env, cookie);
-  jboolean result = JNI_TRUE;
+  // Block the cookie if the filter can't be asked. JNI_CALL_METHOD sets the
+  // same result if the filter throws.
+  jboolean result = JNI_FALSE;
 
   JNI_CALL_METHOD(env, handle_, "canSendCookie",
                   "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/CefFrame;Lorg/"
@@ -52,7 +54,9 @@ bool CookieAccessFilter::CanSaveCookie(CefRefPtr<CefBrowser> browser,
   ScopedJNIResponse jresponse(env, response);
   jresponse.SetTemporary();
   ScopedJNICookie jcookie(env, cookie);
-  jboolean result = JNI_TRUE;
+  // Block the cookie if the filter can't be asked. JNI_CALL_METHOD sets the
+  // same result if the filter throws.
+  jboolean result = JNI_FALSE;
 
   JNI_CALL_METHOD(
       env, handle_, "canSaveCookie",
