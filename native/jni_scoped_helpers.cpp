@@ -139,6 +139,36 @@ jobject NewJNIDate(JNIEnv* env, const CefBaseTime& time) {
   return jdate.Release();
 }
 
+jobject NewJNICookieSameSite(JNIEnv* env, cef_cookie_same_site_t same_site) {
+  ScopedJNIObjectResult result(env);
+  switch (same_site) {
+    default:
+      JNI_CASE(env, "org/cef/network/CefCookie$SameSite",
+               CEF_COOKIE_SAME_SITE_UNSPECIFIED, result);
+      JNI_CASE(env, "org/cef/network/CefCookie$SameSite",
+               CEF_COOKIE_SAME_SITE_NO_RESTRICTION, result);
+      JNI_CASE(env, "org/cef/network/CefCookie$SameSite",
+               CEF_COOKIE_SAME_SITE_LAX_MODE, result);
+      JNI_CASE(env, "org/cef/network/CefCookie$SameSite",
+               CEF_COOKIE_SAME_SITE_STRICT_MODE, result);
+  }
+  return result.Release();
+}
+
+jobject NewJNICookiePriority(JNIEnv* env, cef_cookie_priority_t priority) {
+  ScopedJNIObjectResult result(env);
+  switch (priority) {
+    default:
+      JNI_CASE(env, "org/cef/network/CefCookie$Priority",
+               CEF_COOKIE_PRIORITY_MEDIUM, result);
+      JNI_CASE(env, "org/cef/network/CefCookie$Priority",
+               CEF_COOKIE_PRIORITY_LOW, result);
+      JNI_CASE(env, "org/cef/network/CefCookie$Priority",
+               CEF_COOKIE_PRIORITY_HIGH, result);
+  }
+  return result.Release();
+}
+
 jobject NewJNICookie(JNIEnv* env, const CefCookie& cookie) {
   ScopedJNIString name(env, CefString(&cookie.name));
   ScopedJNIString value(env, CefString(&cookie.value));
@@ -149,17 +179,24 @@ jobject NewJNICookie(JNIEnv* env, const CefCookie& cookie) {
       env, hasExpires ? NewJNIDate(env, cookie.expires) : nullptr);
   ScopedJNIDate creation(env, cookie.creation);
   ScopedJNIDate last_access(env, cookie.last_access);
+  ScopedJNIObjectLocal same_site(env,
+                                 NewJNICookieSameSite(env, cookie.same_site));
+  ScopedJNIObjectLocal priority(env,
+                                NewJNICookiePriority(env, cookie.priority));
 
   return NewJNIObject(env, "org/cef/network/CefCookie",
                       "(Ljava/lang/String;Ljava/lang/String;"
                       "Ljava/lang/String;Ljava/lang/String;"
                       "ZZLjava/util/Date;Ljava/util/Date;"
-                      "ZLjava/util/Date;)V",
+                      "ZLjava/util/Date;"
+                      "Lorg/cef/network/CefCookie$SameSite;"
+                      "Lorg/cef/network/CefCookie$Priority;)V",
                       name.get(), value.get(), domain.get(), path.get(),
                       (cookie.secure != 0 ? JNI_TRUE : JNI_FALSE),
                       (cookie.httponly != 0 ? JNI_TRUE : JNI_FALSE),
                       creation.get(), last_access.get(),
-                      (hasExpires ? JNI_TRUE : JNI_FALSE), expires.get());
+                      (hasExpires ? JNI_TRUE : JNI_FALSE), expires.get(),
+                      same_site.get(), priority.get());
 }
 
 jobject NewJNITransitionType(JNIEnv* env,

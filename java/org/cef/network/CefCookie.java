@@ -10,8 +10,41 @@ import java.util.Date;
  * Cookie information.
  */
 public final class CefCookie {
+    /**
+     * Cookie same site values, as in CEF's cef_cookie_same_site_t.
+     */
+    public enum SameSite {
+        CEF_COOKIE_SAME_SITE_UNSPECIFIED,
+        CEF_COOKIE_SAME_SITE_NO_RESTRICTION,
+        CEF_COOKIE_SAME_SITE_LAX_MODE,
+        CEF_COOKIE_SAME_SITE_STRICT_MODE
+    }
+
+    /**
+     * Cookie priority values, as in CEF's cef_cookie_priority_t.
+     */
+    public enum Priority {
+        CEF_COOKIE_PRIORITY_LOW,
+        CEF_COOKIE_PRIORITY_MEDIUM,
+        CEF_COOKIE_PRIORITY_HIGH
+    }
+
+    /**
+     * A cookie with unspecified same site value and medium priority. To copy a
+     * cookie with all its values use the other constructor.
+     */
     public CefCookie(String name, String value, String domain, String path, boolean secure,
             boolean httponly, Date creation, Date lastAccess, boolean hasExpires, Date expires) {
+        this(name, value, domain, path, secure, httponly, creation, lastAccess, hasExpires, expires,
+                null, null);
+    }
+
+    /**
+     * A null sameSite means unspecified and a null priority means medium.
+     */
+    public CefCookie(String name, String value, String domain, String path, boolean secure,
+            boolean httponly, Date creation, Date lastAccess, boolean hasExpires, Date expires,
+            SameSite sameSite, Priority priority) {
         this.name = name;
         this.value = value;
         this.domain = domain;
@@ -22,6 +55,8 @@ public final class CefCookie {
         this.lastAccess = lastAccess;
         this.hasExpires = hasExpires;
         this.expires = expires;
+        this.sameSite = sameSite != null ? sameSite : SameSite.CEF_COOKIE_SAME_SITE_UNSPECIFIED;
+        this.priority = priority != null ? priority : Priority.CEF_COOKIE_PRIORITY_MEDIUM;
     }
 
     /**
@@ -74,4 +109,14 @@ public final class CefCookie {
      */
     public final boolean hasExpires;
     public final Date expires;
+
+    /**
+     * The cookie same site value. Never null.
+     */
+    public final SameSite sameSite;
+
+    /**
+     * The cookie priority. Never null.
+     */
+    public final Priority priority;
 }
