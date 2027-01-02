@@ -4,6 +4,7 @@
 
 package org.cef;
 
+import org.cef.callback.CefCommandLine;
 import org.cef.callback.CefSchemeHandlerFactory;
 import org.cef.handler.CefAppHandler;
 import org.cef.handler.CefAppHandlerAdapter;
@@ -140,6 +141,7 @@ public class CefApp extends CefAppHandlerAdapter {
     private boolean shutdownStarted_ = false; // Accessed only on the EDT.
     private HashSet<CefClient> clients_ = new HashSet<CefClient>();
     private CefSettings settings_ = null;
+    private String[] args_ = null;
 
     /**
      * To get an instance of this class, use the method
@@ -151,7 +153,8 @@ public class CefApp extends CefAppHandlerAdapter {
      * @throws UnsatisfiedLinkError
      */
     private CefApp(String[] args, CefSettings settings) throws UnsatisfiedLinkError {
-        super(args);
+        super(null); // See onBeforeCommandLineProcessing().
+        args_ = args;
         if (settings != null) settings_ = settings.clone();
         if (OS.isWindows()) {
             SystemBootstrap.loadLibrary("jawt");
@@ -184,6 +187,13 @@ public class CefApp extends CefAppHandlerAdapter {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    @Override
+    public void onBeforeCommandLineProcessing(String process_type, CefCommandLine command_line) {
+        // The arguments can arrive after the constructor, so the adapter gets them here.
+        new CefAppHandlerAdapter(args_) {}.onBeforeCommandLineProcessing(
+                process_type, command_line);
     }
 
     /**
@@ -221,6 +231,20 @@ public class CefApp extends CefAppHandlerAdapter {
         return getInstance(null, settings);
     }
 
+    /**
+     * Get the instance of this class, which is created on the first call.
+     *
+     * |args| and |settings| are applied as long as createClient() was not called,
+     * also if the instance exists already. A null value keeps what an earlier call
+     * passed. After that |args| are ignored.
+     *
+     * @param args Command-line arguments for CEF, or null. An application handler
+     *         set with addAppHandler() does not get them.
+     * @param settings The settings for CEF, or null.
+     * @return the instance of this class
+     * @throws IllegalStateException if |settings| is not null after createClient()
+     * @throws UnsatisfiedLinkError
+     */
     public static synchronized CefApp getInstance(String[] args, CefSettings settings)
             throws UnsatisfiedLinkError {
         if (settings != null) {
@@ -233,6 +257,9 @@ public class CefApp extends CefAppHandlerAdapter {
                 throw new IllegalStateException("CefApp was terminated");
             self = new CefApp(args, settings);
             setState(CefAppState.NEW);
+        } else if (getState() == CefAppState.NEW) {
+            if (args != null) self.args_ = args;
+            if (settings != null) self.setSettings(settings);
         }
         return self;
     }
