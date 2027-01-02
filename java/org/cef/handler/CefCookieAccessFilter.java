@@ -27,7 +27,8 @@ public interface CefCookieAccessFilter {
      *         within the scope of this method.
      * @param cookie The cookie that will be sent with the request. Cannot be modified in this
      *         callback. Instance only valid within the scope of this method.
-     * @return True if the cookie can be sent or false otherwise.
+     * @return True if the cookie can be sent or false otherwise. The cookie is not sent if this
+     *         method throws an exception.
      */
     boolean canSendCookie(CefBrowser browser, CefFrame frame, CefRequest request, CefCookie cookie);
 
@@ -45,7 +46,8 @@ public interface CefCookieAccessFilter {
      *         valid within the scope of this method.
      * @param cookie The cookie that will be sent with the request. Cannot be modified in this
      *         callback. Instance only valid within the scope of this method.
-     * @return True if the cookie can be saved or false otherwise.
+     * @return True if the cookie can be saved or false otherwise. The cookie is not saved if
+     *         this method throws an exception.
      */
     boolean canSaveCookie(CefBrowser browser, CefFrame frame, CefRequest request,
             CefResponse response, CefCookie cookie);
