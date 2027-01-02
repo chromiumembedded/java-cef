@@ -278,6 +278,7 @@ void GetJNIStringMultiMap(JNIEnv* env,
 void SetJNIStringMultiMap(JNIEnv* env,
                           jobject jheaderMap,
                           const std::multimap<CefString, CefString>& vals) {
+  // HeaderFields.java relies on one put() for each value.
   for (auto it = vals.begin(); it != vals.end(); ++it) {
     ScopedJNIString jkey(env, it->first);
     ScopedJNIString jvalue(env, it->second);
