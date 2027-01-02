@@ -7,6 +7,7 @@ package org.cef.network;
 import org.cef.handler.CefLoadHandler.ErrorCode;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -93,7 +94,7 @@ public abstract class CefResponse {
     public abstract void setCharset(String charset);
 
     /**
-     * Get the value for the specified response header field. Use getHeaderMap instead if there
+     * Get the value for the specified response header field. Use getHeaderFields instead if there
      * might be multiple values.
      * @param name The header name.
      * @return The header value.
@@ -110,9 +111,23 @@ public abstract class CefResponse {
     public abstract void setHeaderByName(String name, String value, boolean overwrite);
 
     /**
-     * Get all response header fields.
+     * Get all response header fields. The map keeps one value for each name. Use
+     * getHeaderFields() to get all values.
      */
     public abstract void getHeaderMap(Map<String, String> headerMap);
+
+    /**
+     * Get all values of all response header fields. Unlike getHeaderMap() this keeps
+     * the values of repeated headers, such as Set-Cookie, in the order in which CEF
+     * reports them.
+     *
+     * @return A new map from header name to values. Names are compared without
+     *         regard to case, and null is not a valid name. Changing the map does
+     *         not change the response.
+     */
+    public Map<String, List<String>> getHeaderFields() {
+        return HeaderFields.collect(this::getHeaderMap);
+    }
 
     /**
      * Set all response header fields.

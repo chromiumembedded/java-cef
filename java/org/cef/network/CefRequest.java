@@ -5,6 +5,7 @@
 package org.cef.network;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -404,7 +405,7 @@ public abstract class CefRequest {
 
     /**
      * Get the value for the specified response header field. The Referer value cannot be retrieved
-     * using this method. Use getHeaderMap instead if there might be multiple values.
+     * using this method. Use getHeaderFields instead if there might be multiple values.
      * @param name The header name.
      * @return The header value.
      */
@@ -421,9 +422,23 @@ public abstract class CefRequest {
     public abstract void setHeaderByName(String name, String value, boolean overwrite);
 
     /**
-     * Get the header values.
+     * Get the header values. The map keeps one value for each name. Use
+     * getHeaderFields() to get all values. The Referer value is not included.
      */
     public abstract void getHeaderMap(Map<String, String> headerMap);
+
+    /**
+     * Get all values of the request header fields. Unlike getHeaderMap() this keeps
+     * the values of repeated headers, in the order in which CEF reports them. The
+     * Referer value is not included, use getReferrerURL() instead.
+     *
+     * @return A new map from header name to values. Names are compared without
+     *         regard to case, and null is not a valid name. Changing the map does
+     *         not change the request.
+     */
+    public Map<String, List<String>> getHeaderFields() {
+        return HeaderFields.collect(this::getHeaderMap);
+    }
 
     /**
      * Set the header values.
